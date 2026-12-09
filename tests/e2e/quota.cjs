@@ -20,8 +20,8 @@ const assert = (c, m) => { if (!c) throw new Error("ÉCHEC : " + m); console.log
   await p.getByRole("button", { name: "Générer" }).click();
   await p.getByText("Tu as atteint ta limite").waitFor();
   assert(true, "message compréhensible affiché à l'étudiant");
-  const left = execSync(`psql ${DB} -tAc "select count(*) from storage.objects where bucket_id='course-pdfs'"`).toString().trim();
-  assert(left === "0" || Number(left) <= 1, `PDF supprimés du stockage après extraction (restants : ${left}, dont celui du test de sécurité)`);
+  const left = execSync(`psql ${DB} -tAc "select count(*) from storage.objects where bucket_id='course-pdfs' and name not like '%/a.pdf'"`).toString().trim();
+  assert(left === "0", `PDF importés supprimés du stockage après extraction (restants : ${left})`);
   await b.close();
   console.log("QUOTA OK");
 })().catch((e) => { console.error(e.message); process.exit(1); });
