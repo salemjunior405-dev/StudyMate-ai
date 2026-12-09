@@ -1,0 +1,116 @@
+"use client";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { Send, Trash2 } from "lucide-react";
+import { useI18n } from "@/lib/i18n/client";
+import { createClient } from "@/lib/supabase/client";
+import { ErrorBox, errorMessage, ApiError } from "./ui";
+
+type Msg = { id: string; role: "user" | "assistant"; content: string };
+const ERR_MARK = "[[STUDYMATE_ERROR]]";
+
+/** Rendu minimal et sûr : **gras**, retours à la ligne, mise en évidence des passages « hors cours ». */
+function Rich({ text }: { text: string }) {
+  return (
+    <>
+      {text.split("\n").map((line, i) => {
+        const warn = line.includes("⚠️");
+        const parts = line.split(/(\*\*[^*]+\*\*)/g).map((p, j) =>
+          p.startsWith("**") && p.endsWith("**") ? <strong key={j}>{p.slice(2, -2)}</strong> : <Fragment key={j}>{p}</Fragment>,
+        );
+        return (
+          <p key={i} className={`${line.trim() ? "" : "h-2"} ${warn ? "my-1 rounded-lg bg-amber-50 px-2 py-1 text-amber-900" : ""}`}>
+            {parts}
+          </p>
+        );
+      })}
+    </>
+  );
+}
+
+export function TutorChat({ courseId, plan, initial }: { courseId: string; plan: string; initial: Msg[] }) {
+  const { t } = useI18n();
+  const [msgs, setMsgs] = useState<Msg[]>(initial);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const bottom = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [msgs]);
+
+  async function ask(question: string) {
+    question = question.trim();
+    if (!question || busy) return;
+    setError(null);
+    setInput("");
+    setBusy(true);
+    const aid = crypto.randomUUID();
+    setMsgs((m) => [...m, { id: crypto.randomUUID(), role: "user", content: question }, { id: aid, role: "assistant", content: "" }]);
+    const update = (content: string) => setMsgs((m) => m.map((x) => (x.id === aid ? { ...x, content } : x)));
+    const fail = (msg: string) => {
+      setMsgs((m) => m.filter((x) => x.id !== aid).slice(0, -1));
+      setInput(question);
+      setError(msg);
+    };
+    try {
+      const res = await fetch("/api/ai/tutor", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ courseId, question }) });
+      if (!res.ok || !res.body) {
+        const data = await res.json().catch(() => ({}));
+        return fail(errorMessage(t, new ApiError(data?.error ?? "generic")));
+      }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let acc = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        acc += dec.decode(value, { stream: true });
+        if (acc.includes(ERR_MARK)) return fail(t.err.ai);
+        update(acc);
+      }
+    } catch {
+      fail(t.err.network);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function clear() {
+    const { error } = await createClient().from("tutor_messages").delete().eq("course_id", courseId);
+    if (error) setError(t.err.generic);
+    else setMsgs([]);
+  }
+
+  const quick = [t.tutor.simple, t.tutor.example, t.tutor.steps, t.tutor.hard];
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="card min-h-[50vh] space-y-3 p-4" aria-live="polite">
+        {msgs.length === 0 && <p className="text-sm text-slate-600">{t.tutor.intro}</p>}
+        {msgs.map((m) => (
+          <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+            <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-800"}`} data-testid={`msg-${m.role}`}>
+              {m.content ? <Rich text={m.content} /> : <span className="inline-flex gap-1"><span className="h-2 w-2 animate-bounce rounded-full bg-slate-400" /><span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:150ms]" /><span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:300ms]" /></span>}
+            </div>
+          </div>
+        ))}
+        <div ref={bottom} />
+      </div>
+      <ErrorBox message={error} />
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
+        {quick.map((q) => (
+          <button key={q} className="whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-medium text-brand-700 ring-1 ring-brand-200" onClick={() => ask(q)} disabled={busy}>{q}</button>
+        ))}
+      </div>
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(input); }}>
+        <input className="input" value={input} onChange={(e) => setInput(e.target.value)} placeholder={t.tutor.ph} maxLength={4000} aria-label={t.tutor.ph} />
+        <button className="btn-primary" disabled={busy || !input.trim()} aria-label={t.tutor.send}><Send className="h-4 w-4" aria-hidden /></button>
+      </form>
+      <div className="flex items-center justify-between text-xs text-slate-500">
+        {plan !== "premium" ? <span>{t.tutor.premiumNote}</span> : <span />}
+        {msgs.length > 0 && <button className="inline-flex items-center gap-1 hover:text-red-600" onClick={clear}><Trash2 className="h-3.5 w-3.5" aria-hidden /> {t.tutor.clear}</button>}
+      </div>
+    </div>
+  );
+}

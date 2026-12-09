@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# StudyMate AI
 
-## Getting Started
+> Étudie intelligemment, réussis brillamment.
 
-First, run the development server:
+Assistant d'étude pour étudiants universitaires : import de cours (texte ou PDF, y compris scannés), résumé structuré, quiz de 10 QCM corrigé, flashcards, tuteur IA ancré dans le cours. FR / EN, mobile-first, installable sur Android (PWA).
+
+## Architecture
+
+| Couche | Choix |
+|---|---|
+| Frontend + API | Next.js 15 (App Router), TypeScript, Tailwind CSS 4 |
+| Auth, base de données, fichiers | Supabase (Auth e-mail/mot de passe, PostgreSQL avec RLS, Storage privé) |
+| IA | API Claude (Anthropic) appelée **uniquement** depuis les routes serveur (`src/lib/ai/claude.ts`) |
+| Mobile | PWA : manifeste, icônes, service worker (`public/sw.js`) |
+
+Points de conception :
+
+- **Isolation des données** : chaque table a une politique RLS `auth.uid() = user_id` ; des triggers empêchent de rattacher un résumé/quiz au cours d'un autre utilisateur ; les PDF sont dans un bucket privé, un dossier par utilisateur.
+- **Offres et quotas inviolables** : la colonne `plan` n'est pas modifiable par le client (droits par colonne) ; la consommation IA (`ai_usage`) n'est écrite que par le backend via une fonction SQL atomique (`consume_ai_credit`, verrou par utilisateur). Le crédit est remboursé si la génération échoue.
+- **Pas d'invention attribuée au cours** : chaque définition, réponse de quiz et flashcard doit citer un extrait mot pour mot du cours (`source_quote`). Le serveur vérifie que l'extrait existe (`src/lib/ai/grounding.ts`) : définitions et flashcards non retrouvées sont écartées, questions de quiz non vérifiées sont signalées à l'étudiant. Le tuteur marque « ⚠️ Hors cours » tout ce qui ne vient pas du cours. Le texte du cours est traité comme donnée, pas comme instruction.
+- **PDF** : envoi direct navigateur → Supabase Storage (évite la limite de 4,5 Mo des fonctions Vercel), extraction côté serveur (`unpdf`). Si le PDF n'a pas de couche texte (scanné), OCR par Claude (lecture visuelle du PDF), qui consomme une génération. Le PDF est supprimé après extraction ; seul le texte est conservé. Un cron quotidien supprime les PDF orphelins (import interrompu).
+- **Paiement** : page Premium et interface `PaymentProvider` (`src/lib/payments.ts`) prêtes pour carte bancaire et Mobile Money ; `/api/billing/checkout` renvoie 501 tant qu'aucun fournisseur n'est branché. Aucun paiement simulé.
+
+Limites par offre : `src/lib/plans.ts` (gratuit : 20 générations/mois, PDF 5 Mo, 60 000 caractères ; Premium : 300, 25 Mo, 400 000).
+
+## Services externes à configurer
+
+| Service | Pourquoi | Clés |
+|---|---|---|
+| **Supabase** (supabase.com) | Auth, PostgreSQL, stockage des PDF | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publique), `SUPABASE_SERVICE_ROLE_KEY` (**secrète**) |
+| **Anthropic** (console.anthropic.com) | Résumés, quiz, flashcards, tuteur, OCR | `ANTHROPIC_API_KEY` (**secrète**) |
+| **Vercel** (vercel.com) — ou tout hébergeur Node | Hébergement + cron | `CRON_SECRET` |
+| SMTP (ex. Resend, Brevo) — recommandé | E-mails de confirmation fiables (le SMTP intégré de Supabase est limité à quelques e-mails/heure) | dans Supabase → Auth → SMTP |
+| Fournisseurs de paiement — plus tard | Carte (ex. Stripe) et Mobile Money (ex. CinetPay, Flutterwave, PayDunya) | à implémenter dans `src/lib/payments.ts` + webhook signé |
+
+Les clés secrètes ne sont lues que côté serveur ; aucune n'est préfixée `NEXT_PUBLIC_`.
+
+## Développement local
+
+Prérequis : Node 20+, Docker.
 
 ```bash
+npm install
+npx supabase start            # Postgres + Auth + Storage locaux, applique supabase/migrations
+cp .env.example .env.local    # puis copier les clés affichées par `supabase start`
+# ANTHROPIC_API_KEY=...  (ou AI_MOCK=1 pour des réponses simulées, local uniquement)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tests
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npx supabase start
+set -a; . ./.env.local; set +a
+npx vitest run                          # unitaires + sécurité RLS (26 tests)
+npm run build && AI_MOCK=1 npx next start -p 3100 &
+node tests/e2e/flow.cjs                 # parcours complet dans Chromium (vue Pixel 7)
+node tests/e2e/quota.cjs                # quota atteint, cours trop long
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`tests/make-fixtures.cjs` régénère les PDF de test (texte et scanné).
 
-## Learn More
+## Déploiement (Supabase + Vercel)
 
-To learn more about Next.js, take a look at the following resources:
+1. **Supabase** : créer un projet. Puis :
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <ref>
+   npx supabase db push        # applique supabase/migrations (tables, RLS, quotas, bucket)
+   ```
+2. **Auth Supabase** (Dashboard → Authentication) :
+   - URL Configuration → *Site URL* = `https://votre-domaine` ; *Redirect URLs* : ajouter `https://votre-domaine/auth/callback`.
+   - Laisser « Confirm email » activé ; configurer un SMTP pour la production.
+   - Mot de passe : longueur minimale 8.
+3. **Anthropic** : créer une clé API, définir une limite de dépense mensuelle dans la console.
+4. **Vercel** : importer le dépôt, ajouter les variables de `.env.example` (sans `AI_MOCK`). `vercel.json` déclare le cron de nettoyage ; Vercel envoie `CRON_SECRET` automatiquement. Les routes IA déclarent `maxDuration = 300` : sur l'offre Hobby la limite effective peut être plus basse — vérifier la durée maximale de votre plan.
+5. Vérifier : inscription → e-mail de confirmation → import d'un PDF → résumé → quiz. Sur Android/Chrome : menu → « Ajouter à l'écran d'accueil ».
+6. Passer un compte en Premium (en attendant les paiements) :
+   ```sql
+   update profiles set plan = 'premium', plan_expires_at = now() + interval '30 days' where id = '<uuid>';
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Coûts IA
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Le modèle par défaut est `claude-opus-5-5` (le plus capable de la gamme Opus ; 4 $ / 20 $ par million de tokens entrée/sortie). Un cours de 60 000 caractères ≈ 15 000 tokens : un résumé ou un quiz coûte de l'ordre de quelques centimes ; l'OCR d'un long PDF scanné coûte nettement plus. Le cours est mis en cache de prompt, donc résumé + quiz + flashcards + questions au tuteur sur le même cours rapprochées réutilisent l'entrée à ~10 % du prix. Le modèle se change avec `AI_MODEL` (par ex. un modèle moins cher pour l'offre gratuite) — à valider sur des cours réels avant de basculer. Le repli automatique (`fallbacks: "default"`) est activé : si un classifieur de sécurité refuse une requête, l'API la relance sur un autre modèle.
