@@ -160,10 +160,42 @@ describe("voix naturelle : fin de lecture propre", () => {
     expect(Math.abs(out[lastSound])).toBeLessThan(400);
   });
 
+  it("atténue le souffle entre les mots sans toucher à la parole", async () => {
+    const { denoisePcm } = await import("@/lib/ai/tts");
+    // phrase, pause avec souffle, consonne douce (« s ») collée au mot, phrase
+    const input = Int16Array.from([...tone(700, 9000), ...hiss(500, 300), ...tone(600, 9000), ...hiss(60, 1500), ...tone(500, 9000), ...hiss(400, 300)]);
+    const out = denoisePcm(input, RATE);
+    const ms = (x: number) => Math.round((RATE * x) / 1000);
+    // parole conservée (±5 %)
+    expect(rmsOf(out, ms(100), ms(600)) / rmsOf(input, ms(100), ms(600))).toBeGreaterThan(0.95);
+    // souffle au milieu de la pause atténué d'au moins 12 dB
+    expect(rmsOf(out, ms(950), ms(1150))).toBeLessThan(rmsOf(input, ms(950), ms(1150)) / 4);
+    // consonne douce juste après un mot : gardée (maintien de la porte)
+    const c0 = ms(700 + 500 + 600);
+    expect(rmsOf(out, c0, c0 + ms(60))).toBeGreaterThan(rmsOf(input, c0, c0 + ms(60)) * 0.7);
+  });
+
+  it("retire le décalage continu (source de clics)", async () => {
+    const { denoisePcm } = await import("@/lib/ai/tts");
+    const input = Int16Array.from(tone(1000, 6000).map((v) => v + 3000));
+    const out = denoisePcm(input, RATE);
+    const mean = Array.from(out.slice(RATE * 0.2)).reduce((x, y) => x + y, 0) / (out.length - RATE * 0.2);
+    expect(Math.abs(mean)).toBeLessThan(100);
+  });
+
   it("ne touche pas à un dernier mot normal", async () => {
     const { cleanPcm } = await import("@/lib/ai/tts");
     const speech = [...tone(700, 9000), ...zeros(100), ...tone(400, 9000)];
     const out = cleanPcm(Int16Array.from([...speech, ...zeros(300)]), RATE);
     expect(rmsOf(out, speech.length - RATE * 0.25, speech.length - RATE * 0.07)).toBeGreaterThan(5000);
+  });
+});
+
+describe("tuteur rapide : réflexion minimale", () => {
+  it("Gemini 3+ : niveau MINIMAL ; Gemini 2.x : budget 0", async () => {
+    const { fastThinking } = await import("@/lib/ai/gemini");
+    expect(fastThinking("gemini-3-flash")).toEqual({ thinkingLevel: "MINIMAL" });
+    expect(fastThinking("gemini-3.5-flash-lite")).toEqual({ thinkingLevel: "MINIMAL" });
+    expect(fastThinking("gemini-2.5-flash")).toEqual({ thinkingBudget: 0 });
   });
 });

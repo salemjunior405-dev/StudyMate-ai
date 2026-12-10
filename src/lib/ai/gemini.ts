@@ -1,5 +1,5 @@
 import "server-only";
-import { GoogleGenAI, ApiError } from "@google/genai";
+import { GoogleGenAI, ApiError, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import { courseBlock } from "./prompts";
 import { AIError } from "./errors";
@@ -187,6 +187,12 @@ export async function ocrPdf(pdf: Uint8Array, instruction: string): Promise<{ te
   }
 }
 
+/** Tuteur : réflexion minimale pour que la réponse commence presque tout de suite.
+ *  Gemini 3+ : niveau « MINIMAL » ; Gemini 2.x : budget de réflexion 0. */
+export function fastThinking(model: string) {
+  return version(model) >= 3 ? { thinkingLevel: ThinkingLevel.MINIMAL } : { thinkingBudget: 0 };
+}
+
 export async function* streamTutor(opts: {
   system: string;
   course: string;
@@ -200,11 +206,15 @@ export async function* streamTutor(opts: {
     ];
     // Bascule de modèle possible tant que rien n'a été envoyé : on attend le premier morceau avant de répondre.
     const { iter, first } = await withModels(async (model) => {
-      const stream = await ai().models.generateContentStream({
-        model,
-        contents,
-        config: { systemInstruction: `${opts.system}\n\n${courseBlock(opts.course)}`, maxOutputTokens: 8000 },
-      });
+      const config = { systemInstruction: `${opts.system}\n\n${courseBlock(opts.course)}`, maxOutputTokens: 8000 };
+      let stream;
+      try {
+        stream = await ai().models.generateContentStream({ model, contents, config: { ...config, thinkingConfig: fastThinking(model) } });
+      } catch (e) {
+        // modèle qui refuse ce réglage de réflexion : on relance sans
+        if (!(e instanceof ApiError) || e.status !== 400) throw e;
+        stream = await ai().models.generateContentStream({ model, contents, config });
+      }
       const iter = stream[Symbol.asyncIterator]();
       const first = await iter.next();
       return { iter, first };

@@ -19,7 +19,7 @@ const voice = () => process.env.GEMINI_TTS_VOICE || "Kore";
 export const ttsAvailable = () => Boolean(process.env.GEMINI_API_KEY);
 
 export function cacheKey(text: string, locale: "fr" | "en") {
-  return createHash("sha256").update(`v3|${voice()}|${locale}|${text}`).digest("hex") + ".mp3";
+  return createHash("sha256").update(`v4|${voice()}|${locale}|${text}`).digest("hex") + ".mp3";
 }
 
 /**
@@ -28,6 +28,57 @@ export function cacheKey(text: string, locale: "fr" | "en") {
  *  - supprime un bruit isolé et bref qui suit un silence (artefact parfois ajouté par la synthèse) ;
  *  - fondu de sortie + silence numérique final : plus de « clic » quand la lecture s'arrête.
  */
+/**
+ * Débruitage pendant la parole :
+ *  - filtre passe-haut 80 Hz : retire le grondement et le décalage continu (source de « clics ») ;
+ *  - porte de bruit douce : entre les mots et les phrases, le souffle de fond est atténué (−20 dB),
+ *    avec maintien et relâchement progressifs pour ne jamais couper la fin d'un mot.
+ */
+export function denoisePcm(input: Int16Array, rate: number): Int16Array {
+  const n = input.length;
+  if (n < rate * 0.1) return input;
+  // 1. passe-haut du 1er ordre (80 Hz)
+  const rc = 1 / (2 * Math.PI * 80), dt = 1 / rate, a = rc / (rc + dt);
+  const hp = new Float32Array(n);
+  let prevX = input[0], prevY = 0;
+  for (let i = 0; i < n; i++) {
+    const y = a * (prevY + input[i] - prevX);
+    hp[i] = y; prevY = y; prevX = input[i];
+  }
+  // 2. énergie par fenêtres de 10 ms
+  const win = Math.max(1, Math.round(rate * 0.01));
+  const nw = Math.ceil(n / win);
+  const rms = new Float64Array(nw);
+  for (let w = 0; w < nw; w++) {
+    let sum = 0, c = 0;
+    for (let i = w * win; i < Math.min(n, (w + 1) * win); i++, c++) sum += hp[i] * hp[i];
+    rms[w] = Math.sqrt(sum / Math.max(1, c));
+  }
+  const sorted = Array.from(rms).sort((x, y) => x - y);
+  const floor = sorted[Math.floor(nw * 0.1)] || 0; // niveau du souffle de fond
+  const loud = sorted[Math.floor(nw * 0.9)] || 1; // niveau de la parole
+  const th = Math.max(floor * 2.5, loud * 0.04, 60);
+  // 3. porte : gain cible par fenêtre, avec maintien de 120 ms après la parole
+  const holdW = Math.round(120 / 10);
+  const target = new Float32Array(nw);
+  let hold = 0;
+  for (let w = 0; w < nw; w++) {
+    if (rms[w] >= th) hold = holdW;
+    else if (hold > 0) hold--;
+    target[w] = rms[w] >= th || hold > 0 ? 1 : 0.1;
+  }
+  // 4. gain lissé échantillon par échantillon : ouverture 5 ms, fermeture 80 ms
+  const att = 1 - Math.exp(-1 / (rate * 0.005)), rel = 1 - Math.exp(-1 / (rate * 0.08));
+  const out = new Int16Array(n);
+  let g = target[0];
+  for (let i = 0; i < n; i++) {
+    const t = target[Math.floor(i / win)];
+    g += (t - g) * (t > g ? att : rel);
+    out[i] = Math.max(-32768, Math.min(32767, Math.round(hp[i] * g)));
+  }
+  return out;
+}
+
 export function cleanPcm(input: Int16Array, rate: number): Int16Array {
   const win = Math.max(1, Math.round(rate * 0.02)); // fenêtres de 20 ms
   const n = Math.floor(input.length / win);
@@ -76,8 +127,8 @@ export function cleanPcm(input: Int16Array, rate: number): Int16Array {
 export function pcmToMp3(pcm: Buffer, sampleRate: number): Buffer {
   const aligned = new Uint8Array(pcm.byteLength - (pcm.byteLength % 2)); // copie alignée (Int16Array exige un décalage pair)
   aligned.set(pcm.subarray(0, aligned.byteLength));
-  const samples = cleanPcm(new Int16Array(aligned.buffer), sampleRate);
-  const enc = new Mp3Encoder(1, sampleRate, 64);
+  const samples = cleanPcm(denoisePcm(new Int16Array(aligned.buffer), sampleRate), sampleRate);
+  const enc = new Mp3Encoder(1, sampleRate, 96); // 96 kb/s : moins d'artefacts de compression sur la voix
   const parts: Uint8Array[] = [];
   for (let i = 0; i < samples.length; i += 1152 * 20) parts.push(enc.encodeBuffer(samples.subarray(i, i + 1152 * 20)));
   parts.push(enc.flush());
