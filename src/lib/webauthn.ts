@@ -8,7 +8,7 @@ type Purpose = "register" | "unlock" | "disable";
 
 export function rp(req: Request) {
   const url = new URL(req.url);
-  return { rpID: url.hostname, origin: url.origin, rpName: "StudyMate AI" };
+  return { rpID: url.hostname, origin: url.origin, rpName: "ScolarIA" };
 }
 
 export async function saveChallenge(challenge: string, userId: string, purpose: Purpose) {

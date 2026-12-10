@@ -33,7 +33,7 @@ export function AppNav({ plan, name, email, expiresAt }: { plan: Plan; name: str
     <>
       {/* Barre latérale (ordinateur) */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="flex h-16 items-center px-5"><Link href="/dashboard" aria-label="StudyMate AI"><Logo /></Link></div>
+        <div className="flex h-16 items-center px-5"><Link href="/dashboard" aria-label="ScolarIA"><Logo /></Link></div>
         <nav className="flex-1 space-y-1 px-3 py-4">
           {items.map((i) => (
             <Link
@@ -75,9 +75,9 @@ export function AppNav({ plan, name, email, expiresAt }: { plan: Plan; name: str
       {/* En-tête (téléphone et tablette) */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl lg:hidden">
         <div className="flex h-14 items-center justify-between px-4">
-          <Link href="/dashboard" aria-label="StudyMate AI" className="flex items-center gap-2">
+          <Link href="/dashboard" aria-label="ScolarIA" className="flex items-center gap-2">
             <LogoMark className="h-8 w-8" />
-            <span className="font-extrabold tracking-tight">StudyMate<span className="text-brand-600"> AI</span></span>
+            <span className="font-extrabold tracking-tight">Scolar<span className="text-brand-600">IA</span></span>
           </Link>
           <div className="flex items-center gap-1.5">
             <LanguageSwitch />

@@ -1,4 +1,4 @@
-# StudyMate AI
+# ScolarIA
 
 > Étudie intelligemment, réussis brillamment.
 

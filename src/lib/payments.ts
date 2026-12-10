@@ -93,7 +93,7 @@ export async function createCheckout(opts: { userId: string; email: string; name
       payment_options: paymentOptions(),
       customer: { email: opts.email, name: opts.name || opts.email },
       customizations: {
-        title: "StudyMate AI Premium",
+        title: "ScolarIA Premium",
         description: opts.period === "annual" ? (opts.locale === "en" ? "Premium — 1 year" : "Premium — 1 an") : (opts.locale === "en" ? "Premium — 1 month" : "Premium — 1 mois"),
       },
       meta: { user_id: opts.userId, period: opts.period },
@@ -187,7 +187,7 @@ async function createSaspayCheckout(opts: { userId: string; email: string; name:
       country: currency === "RWF" ? "RW" : undefined,
       customer_email: opts.email,
       customer_name: opts.name || opts.email.split("@")[0],
-      description: opts.period === "annual" ? (en ? "StudyMate AI Premium — 1 year" : "StudyMate AI Premium — 1 an") : (en ? "StudyMate AI Premium — 1 month" : "StudyMate AI Premium — 1 mois"),
+      description: opts.period === "annual" ? (en ? "ScolarIA Premium — 1 year" : "ScolarIA Premium — 1 an") : (en ? "ScolarIA Premium — 1 month" : "ScolarIA Premium — 1 mois"),
       return_url: `${opts.origin}/billing/return?ref=${txRef}`,
       metadata: { tx_ref: txRef, user_id: opts.userId, period: opts.period },
     });

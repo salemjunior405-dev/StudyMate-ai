@@ -5,10 +5,10 @@ import { I18nProvider } from "@/lib/i18n/client";
 import { RegisterSW } from "@/components/RegisterSW";
 
 export const metadata: Metadata = {
-  title: "StudyMate AI",
+  title: "ScolarIA",
   description: "Étudie intelligemment, réussis brillamment. — Study smart, succeed brilliantly.",
-  applicationName: "StudyMate AI",
-  appleWebApp: { capable: true, title: "StudyMate AI", statusBarStyle: "default" },
+  applicationName: "ScolarIA",
+  appleWebApp: { capable: true, title: "ScolarIA", statusBarStyle: "default" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
 };
 

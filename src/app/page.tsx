@@ -40,7 +40,7 @@ export default async function Home() {
       {/* En-tête */}
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" aria-label="StudyMate AI"><Logo /></Link>
+          <Link href="/" aria-label="ScolarIA"><Logo /></Link>
           <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 lg:flex">
             <a href="#fonctionnalites" className="hover:text-ink">{h.navFeatures}</a>
             <a href="#comment" className="hover:text-ink">{h.navHow}</a>
@@ -204,7 +204,7 @@ export default async function Home() {
       <footer className="border-t border-slate-200">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:px-6">
           <Logo />
-          <p>© {new Date().getFullYear()} StudyMate AI · {h.footer}</p>
+          <p>© {new Date().getFullYear()} ScolarIA · {h.footer}</p>
         </div>
       </footer>
     </div>

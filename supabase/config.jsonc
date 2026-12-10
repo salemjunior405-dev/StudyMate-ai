@@ -284,11 +284,11 @@
 
       "template": {
         "recovery": {
-          "subject": "StudyMate AI — Réinitialise ton mot de passe",
+          "subject": "ScolarIA — Réinitialise ton mot de passe",
           "content_path": "./supabase/templates/recovery.html"
         },
         "confirmation": {
-          "subject": "StudyMate AI — Confirme ton adresse e-mail",
+          "subject": "ScolarIA — Confirme ton adresse e-mail",
           "content_path": "./supabase/templates/confirmation.html"
         }
       },

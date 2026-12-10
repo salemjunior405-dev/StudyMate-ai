@@ -6,7 +6,17 @@ const PROTECTED = ["/dashboard", "/courses", "/history", "/profile", "/premium",
 // pages accessibles sans déverrouillage (l'écran de verrouillage lui-même, le changement de mot de passe par e-mail)
 const LOCK_FREE = ["/unlock", "/reset-password"];
 
+// Anciennes adresses (avant le nom ScolarIA) : les pages redirigent vers la nouvelle.
+// Les API et le retour de paiement restent servis sur place (webhooks et paiements déjà lancés).
+const NEW_HOST = "scolaria-rw.vercel.app";
+const OLD_HOSTS = ["studymate-rw.vercel.app", "studymate-ai-rw.vercel.app", "studymate-ai-ecru-mu.vercel.app"];
+
 export async function middleware(request: NextRequest) {
+  const host = request.headers.get("host") ?? "";
+  const p0 = request.nextUrl.pathname;
+  if (OLD_HOSTS.includes(host) && request.method === "GET" && !p0.startsWith("/api/") && !p0.startsWith("/billing/")) {
+    return NextResponse.redirect(`https://${NEW_HOST}${p0}${request.nextUrl.search}`, 301);
+  }
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

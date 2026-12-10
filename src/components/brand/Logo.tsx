@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-/** Logo StudyMate AI : livre ouvert + étincelle IA, dans un carré arrondi en dégradé. */
+/** Logo ScolarIA : livre ouvert + étincelle IA, dans un carré arrondi en dégradé. */
 export function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
   // identifiant unique : un dégradé déclaré dans un logo masqué (display:none) ne s'affiche pas ailleurs
   const id = "sm-g" + useId().replace(/:/g, "");
@@ -25,7 +25,7 @@ export function Logo({ className = "", light }: { className?: string; light?: bo
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <LogoMark />
       <span className={`text-lg font-extrabold tracking-tight ${light ? "text-white" : "text-ink"}`}>
-        StudyMate<span className={light ? "text-brand-200" : "text-brand-600"}> AI</span>
+        Scolar<span className={light ? "text-brand-200" : "text-brand-600"}>IA</span>
       </span>
     </span>
   );

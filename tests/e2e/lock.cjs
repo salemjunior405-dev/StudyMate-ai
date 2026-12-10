@@ -42,7 +42,7 @@ const assert = (c, m) => { if (!c) throw new Error("ÉCHEC : " + m); console.log
   await ctx.clearCookies({ name: "sm_unlock" });
   await page.goto(BASE + "/dashboard");
   await page.waitForURL("**/unlock?next=%2Fdashboard");
-  assert(await seen(page.getByRole("heading", { name: "StudyMate est verrouillé" })), "écran de verrouillage affiché");
+  assert(await seen(page.getByRole("heading", { name: "ScolarIA est verrouillé" })), "écran de verrouillage affiché");
   await page.screenshot({ path: `${SHOTS}/61-lock-ecran.png` });
   const api = await page.request.post(BASE + "/api/courses", { data: { title: "T", text: "un texte de cours assez long pour passer la validation ".repeat(5) } });
   assert(api.status() === 423, "API refusée tant que l'appli est verrouillée (423)");
