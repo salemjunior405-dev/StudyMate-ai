@@ -22,16 +22,16 @@ const seen = (loc) => loc.waitFor({ timeout: 8000 }).then(() => true, () => fals
   await page.getByTestId("install-android").first().click();
   assert(await seen(page.getByRole("dialog").getByText("Installer sur Android")), "guide Android si Chrome n'a pas encore proposé l'installation");
   await page.screenshot({ path: `${SHOTS}/70-install-android.png` });
-  await page.getByRole("button", { name: "J'ai compris" }).click();
-  // invitation native de Chrome disponible → c'est elle qui s'ouvre
+  assert(await seen(page.getByTestId("install-wait")), "explique que Chrome propose l'installation après quelques secondes");
+  // Chrome autorise l'installation PENDANT que le guide est ouvert → bouton direct dans la fenêtre
   await page.evaluate(() => {
     const e = new Event("beforeinstallprompt", { cancelable: true });
     e.prompt = async () => { window.__prompted = true; };
     e.userChoice = Promise.resolve({ outcome: "accepted" });
     window.dispatchEvent(e);
   });
-  await page.getByTestId("install-android").first().click();
-  assert(await page.evaluate(() => window.__prompted === true), "invitation d'installation de Chrome déclenchée directement");
+  await page.getByTestId("install-now").click();
+  assert(await page.evaluate(() => window.__prompted === true), "« Installer maintenant » apparaît et ouvre l'installation de Chrome");
   assert(await seen(page.getByText("Application installée").first()), "confirmation après installation");
   await ctx.close();
 

@@ -35,18 +35,21 @@ export function InstallApp({ variant = "light", card }: { variant?: "light" | "d
     return () => { window.removeEventListener("sm-install-ready", ready); window.removeEventListener("sm-installed", ok); };
   }, []);
 
+  async function promptNow() {
+    const p = window.__smInstall;
+    if (!p) return;
+    setGuide(null);
+    await p.prompt();
+    const choice = await p.userChoice.catch(() => ({ outcome: "dismissed" }));
+    if (choice.outcome === "accepted") setDone(true);
+    window.__smInstall = null;
+    setCanPrompt(false);
+  }
+
   async function install(target: Platform) {
     const env = detect();
     if (env.inApp) return setGuide("inapp");
-    if (target === "android" && window.__smInstall) {
-      const p = window.__smInstall;
-      await p.prompt();
-      const choice = await p.userChoice.catch(() => ({ outcome: "dismissed" }));
-      if (choice.outcome === "accepted") setDone(true);
-      window.__smInstall = null;
-      setCanPrompt(false);
-      return;
-    }
+    if (target === "android" && window.__smInstall) return promptNow();
     if (target === "ios") return setGuide(env.platform === "ios" && !env.iosSafari ? "iosOther" : "ios");
     setGuide("android");
   }
@@ -95,8 +98,15 @@ export function InstallApp({ variant = "light", card }: { variant?: "light" | "d
                 </li>
               ))}
             </ol>
+            {guide === "android" && (canPrompt ? (
+              <button type="button" className="btn-primary mt-5 w-full py-3.5 text-base" onClick={promptNow} data-testid="install-now">
+                <Download className="h-5 w-5" aria-hidden /> {t.install.now}
+              </button>
+            ) : (
+              <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900" data-testid="install-wait">{t.install.wait}</p>
+            ))}
             <p className="mt-4 rounded-xl bg-brand-50 p-3 text-sm text-brand-800">{t.install.note}</p>
-            <button type="button" className="btn-primary mt-4 w-full" onClick={() => setGuide(null)}>{t.install.ok}</button>
+            <button type="button" className={guide === "android" && canPrompt ? "btn-secondary mt-3 w-full" : "btn-primary mt-4 w-full"} onClick={() => setGuide(null)}>{t.install.ok}</button>
           </div>
         </div>
       )}

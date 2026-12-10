@@ -147,11 +147,12 @@ const fr = {
   install: {
     title: "Installe l'application", text: "Gratuit, sans Play Store ni App Store : StudyMate s'ajoute à ton écran d'accueil et s'ouvre en un geste, comme une vraie appli.",
     get: "Télécharger pour", done: "Application installée : retrouve StudyMate sur ton écran d'accueil.",
-    androidTitle: "Installer sur Android", a1: "Dans Chrome, touche le menu", a2: "Choisis « Installer l'application » (ou « Ajouter à l'écran d'accueil »).", a3: "Confirme avec « Installer » : l'icône StudyMate apparaît sur ton écran.",
+    androidTitle: "Installer sur Android", a1: "Dans Chrome, touche le menu en haut à droite", a2: "Fais défiler et choisis « Installer l'application » ou « Ajouter à l'écran d'accueil » (Chrome en anglais : « Install app » ou « Add to Home screen »).", a3: "Confirme avec « Installer » : l'icône StudyMate apparaît sur ton écran.",
     iosTitle: "Installer sur iPhone", i1: "Dans Safari, touche le bouton Partager", i2: "Fais défiler et choisis « Sur l'écran d'accueil ».", i3: "Touche « Ajouter » : l'icône StudyMate apparaît sur ton écran.",
     io1: "Ouvre d'abord ce site dans Safari (studymate-rw.vercel.app).",
     inappTitle: "Ouvre d'abord le site dans ton navigateur", w1: "Tu es dans le navigateur d'une autre appli (WhatsApp, Snapchat…). Touche le menu", w2: "Choisis « Ouvrir dans Chrome » (ou « Ouvrir dans le navigateur » ; sur iPhone : Safari).", w3: "Puis touche à nouveau « Télécharger l'application ».",
     note: "Rien à payer, aucun fichier à télécharger : l'application se met à jour toute seule.", ok: "J'ai compris", close: "Fermer",
+    now: "Installer maintenant", wait: "L'option n'apparaît pas encore ? Chrome la propose après une trentaine de secondes sur le site : garde cette fenêtre ouverte, le bouton « Installer maintenant » s'affichera ici tout seul.",
   },
   lock: {
     title: "Verrouillage par empreinte", desc: "Protège ton compte : StudyMate demande ton empreinte, ton visage ou le code de ton téléphone à l'ouverture et après 30 minutes sans utilisation.",
@@ -327,11 +328,12 @@ const en: Dict = {
   install: {
     title: "Install the app", text: "Free, no Play Store or App Store needed: StudyMate goes on your home screen and opens in one tap, like a real app.",
     get: "Get it for", done: "App installed: find StudyMate on your home screen.",
-    androidTitle: "Install on Android", a1: "In Chrome, tap the menu", a2: "Choose \"Install app\" (or \"Add to Home screen\").", a3: "Confirm with \"Install\": the StudyMate icon appears on your screen.",
+    androidTitle: "Install on Android", a1: "In Chrome, tap the menu at the top right", a2: "Scroll down and choose \"Install app\" or \"Add to Home screen\".", a3: "Confirm with \"Install\": the StudyMate icon appears on your screen.",
     iosTitle: "Install on iPhone", i1: "In Safari, tap the Share button", i2: "Scroll down and choose \"Add to Home Screen\".", i3: "Tap \"Add\": the StudyMate icon appears on your screen.",
     io1: "First open this site in Safari (studymate-rw.vercel.app).",
     inappTitle: "First open the site in your browser", w1: "You're in another app's browser (WhatsApp, Snapchat…). Tap the menu", w2: "Choose \"Open in Chrome\" (or \"Open in browser\"; on iPhone: Safari).", w3: "Then tap \"Download the app\" again.",
     note: "Nothing to pay, no file to download: the app updates itself.", ok: "Got it", close: "Close",
+    now: "Install now", wait: "Option not showing yet? Chrome offers it after about thirty seconds on the site: keep this window open and an \"Install now\" button will appear here by itself.",
   },
   lock: {
     title: "Fingerprint lock", desc: "Protect your account: StudyMate asks for your fingerprint, face or phone passcode when you open it and after 30 minutes of inactivity.",
