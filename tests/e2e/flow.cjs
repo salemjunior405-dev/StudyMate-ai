@@ -127,10 +127,10 @@ const assert = (c, m) => { if (!c) throw new Error("ÉCHEC : " + m); console.log
   assert(await page.getByText("meilleur score : 30 %").isVisible(), "historique avec meilleur score");
   await shot("09-historique");
   await page.goto(BASE + "/premium");
-  assert(await page.getByRole("button", { name: /Paiement bientôt disponible/ }).first().isDisabled(), "paiement non simulé (bouton désactivé)");
+  assert(await page.getByRole("button", { name: /Payer 1 mois/ }).isVisible(), "boutons de paiement mensuel / annuel");
   await shot("10-premium");
   const r = await page.request.post(BASE + "/api/billing/checkout", { data: { method: "card" } });
-  assert(r.status() === 501, "API de paiement renvoie 501 (non configurée)");
+  assert([400, 501].includes(r.status()), "aucun paiement sans période valide ni compte configuré (" + r.status() + ")");
   await page.goto(BASE + "/profile");
   await page.selectOption("#lang", "en");
   await page.getByRole("button", { name: "Enregistrer" }).click();
