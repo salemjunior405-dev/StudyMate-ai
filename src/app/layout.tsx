@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { getLocale } from "@/lib/i18n/server";
 import { I18nProvider } from "@/lib/i18n/client";
+import { Suspense } from "react";
 import { RegisterSW } from "@/components/RegisterSW";
+import { NavProgress } from "@/components/NavProgress";
 
 export const metadata: Metadata = {
   title: "ScolarIA",
@@ -26,6 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-dvh">
         <I18nProvider locale={locale}>{children}</I18nProvider>
         <RegisterSW />
+        <Suspense fallback={null}><NavProgress /></Suspense>
       </body>
     </html>
   );
