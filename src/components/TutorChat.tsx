@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { Send, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { createClient } from "@/lib/supabase/client";
-import { ErrorBox, errorMessage, ApiError } from "./ui";
+import { ErrorBox, errorMessage, ApiError, goUnlock } from "./ui";
 
 type Msg = { id: string; role: "user" | "assistant"; content: string };
 const ERR_MARK = "[[STUDYMATE_ERROR]]";
@@ -56,6 +56,7 @@ export function TutorChat({ courseId, plan, initial }: { courseId: string; plan:
     };
     try {
       const res = await fetch("/api/ai/tutor", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ courseId, question }) });
+      if (res.status === 423) return goUnlock();
       if (!res.ok || !res.body) {
         const data = await res.json().catch(() => ({}));
         return fail(errorMessage(t, new ApiError(data?.error ?? "generic")));

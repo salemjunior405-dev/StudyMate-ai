@@ -59,6 +59,7 @@ node tests/e2e/flow.cjs                 # parcours complet dans Chromium (vue Pi
 node tests/e2e/quota.cjs                # quota atteint, cours trop long
 node tests/e2e/payment.cjs              # paiements contre un faux Flutterwave local (voir l'en-tête du fichier)
 node tests/e2e/saspay.cjs               # paiements contre un faux SasPay local (serveur sur le port 3101, voir l'en-tête)
+node tests/e2e/lock.cjs                 # verrouillage par empreinte (capteur virtuel), en-têtes de sécurité
 node tests/e2e/audio.cjs                # lecture audio (synthèse vocale simulée), taille du texte
 node tests/e2e/reset.cjs                # bouton œil, mot de passe oublié via e-mail (Mailpit), nouveau mot de passe
 ```

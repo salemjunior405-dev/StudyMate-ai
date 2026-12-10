@@ -118,7 +118,7 @@ function webhook(body, { secret = SECRET, ts = Math.floor(Date.now() / 1000) } =
   outcome = "pending"; await page.goto(BASE + "/premium"); await monthly.click(); await page.waitForURL("**/pay/**");
   const pendingSession = lastSession();
   await page.goto(BASE + "/premium");
-  assert(await seen(page.getByText("Paiement en cours de confirmation")), "Mobile Money pas encore validé → « en cours »");
+  assert(!(await page.getByText(/en cours de confirmation|en attente/i).count()), "paiement non abouti → aucun message « en attente » affiché");
   assert((await profile(email)).plan === "free", "rien activé tant que SasPay ne confirme pas");
 
   console.log("Faux retour navigateur / webhooks falsifiés");

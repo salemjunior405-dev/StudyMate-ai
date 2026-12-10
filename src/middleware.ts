@@ -1,7 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { IDLE_MS, readUnlock, signUnlock, UNLOCK_COOKIE, unlockCookieOptions } from "@/lib/lock";
 
-const PROTECTED = ["/dashboard", "/courses", "/history", "/profile", "/premium", "/reset-password"];
+const PROTECTED = ["/dashboard", "/courses", "/history", "/profile", "/premium", "/reset-password", "/unlock"];
+// pages accessibles sans déverrouillage (l'écran de verrouillage lui-même, le changement de mot de passe par e-mail)
+const LOCK_FREE = ["/unlock", "/reset-password"];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -28,6 +31,23 @@ export async function middleware(request: NextRequest) {
     url.pathname = "/login";
     url.searchParams.set("next", path);
     return NextResponse.redirect(url);
+  }
+  // Verrouillage par empreinte / code du téléphone
+  const isProtected = PROTECTED.some((p) => path === p || path.startsWith(p + "/"));
+  if (user && isProtected && !LOCK_FREE.includes(path)) {
+    const { data: keys } = await supabase.from("passkeys").select("id").eq("user_id", user.id).limit(1);
+    if (keys?.length) {
+      const exp = await readUnlock(request.cookies.get(UNLOCK_COOKIE)?.value, user.id);
+      if (exp === null) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/unlock";
+        url.search = "";
+        url.searchParams.set("next", path + request.nextUrl.search);
+        return NextResponse.redirect(url);
+      }
+      // activité : on repousse l'expiration (30 min sans utilisation → reverrouillé)
+      if (exp - Date.now() < IDLE_MS - 60_000) response.cookies.set(UNLOCK_COOKIE, await signUnlock(user.id), unlockCookieOptions);
+    }
   }
   if (user && (path === "/login" || path === "/signup")) {
     const url = request.nextUrl.clone();

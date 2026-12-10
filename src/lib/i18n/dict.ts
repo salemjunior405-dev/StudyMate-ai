@@ -144,6 +144,14 @@ const fr = {
     paidFailed: "Le paiement n'a pas abouti. Aucun montant n'a été activé ; tu peux réessayer.", paidCanceled: "Paiement annulé.",
     providerDown: "Le service de paiement ne répond pas. Réessaie dans quelques minutes.",
   },
+  lock: {
+    title: "Verrouillage par empreinte", desc: "Protège ton compte : StudyMate demande ton empreinte, ton visage ou le code de ton téléphone à l'ouverture et après 30 minutes sans utilisation.",
+    stateOn: "Activé sur {n} appareil(s)", stateOff: "Désactivé", enable: "Activer le verrouillage", addDevice: "Ajouter cet appareil", disable: "Désactiver",
+    enabled: "Verrouillage activé sur cet appareil.", disabled: "Verrouillage désactivé.", cancelled: "Vérification annulée.", already: "Cet appareil est déjà enregistré.",
+    error: "La vérification a échoué. Réessaie.", unsupported: "Ce navigateur ou cet appareil ne permet pas le déverrouillage par empreinte ou code.",
+    lockedTitle: "StudyMate est verrouillé", lockedText: "Confirme que c'est bien toi avec ton empreinte, ton visage ou le code de ton téléphone.",
+    unlock: "Déverrouiller", usePassword: "Utiliser mon mot de passe",
+  },
   audio: { listen: "Écouter", pause: "Pause", resume: "Reprendre", stop: "Arrêter la lecture", speed: "Vitesse de lecture", loading: "Préparation…",
     fallback: "Voix naturelle momentanément indisponible : lecture avec la voix du téléphone.", quotaFallback: "Quota de voix naturelle du mois atteint : lecture avec la voix du téléphone.", unsupported: "La lecture audio n'est pas disponible sur cet appareil." },
   err: {
@@ -157,6 +165,7 @@ const fr = {
     network: "Problème de connexion. Vérifie ton accès Internet et réessaie.",
     generic: "Une erreur est survenue. Réessaie.",
     notFound: "Introuvable.",
+    locked: "Application verrouillée : déverrouille-la pour continuer.",
   },
   common: { loading: "Chargement…", back: "Retour", cancel: "Annuler", save: "Enregistrer", on: "le" },
 };
@@ -306,6 +315,14 @@ const en: Dict = {
     paidFailed: "The payment did not go through. Nothing was activated; you can try again.", paidCanceled: "Payment canceled.",
     providerDown: "The payment service is not responding. Try again in a few minutes.",
   },
+  lock: {
+    title: "Fingerprint lock", desc: "Protect your account: StudyMate asks for your fingerprint, face or phone passcode when you open it and after 30 minutes of inactivity.",
+    stateOn: "On for {n} device(s)", stateOff: "Off", enable: "Turn on the lock", addDevice: "Add this device", disable: "Turn off",
+    enabled: "Lock turned on for this device.", disabled: "Lock turned off.", cancelled: "Verification cancelled.", already: "This device is already registered.",
+    error: "Verification failed. Please try again.", unsupported: "This browser or device doesn't support fingerprint or passcode unlock.",
+    lockedTitle: "StudyMate is locked", lockedText: "Confirm it's you with your fingerprint, face or phone passcode.",
+    unlock: "Unlock", usePassword: "Use my password",
+  },
   audio: { listen: "Listen", pause: "Pause", resume: "Resume", stop: "Stop reading", speed: "Reading speed", loading: "Preparing…",
     fallback: "Natural voice temporarily unavailable: reading with your phone's voice.", quotaFallback: "Monthly natural voice quota reached: reading with your phone's voice.", unsupported: "Audio playback isn't available on this device." },
   err: {
@@ -319,6 +336,7 @@ const en: Dict = {
     network: "Connection problem. Check your internet access and try again.",
     generic: "Something went wrong. Please try again.",
     notFound: "Not found.",
+    locked: "App locked: unlock it to continue.",
   },
   common: { loading: "Loading…", back: "Back", cancel: "Cancel", save: "Save", on: "on" },
 };

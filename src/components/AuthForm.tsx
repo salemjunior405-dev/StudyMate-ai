@@ -33,6 +33,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           setError(error.code === "email_not_confirmed" ? t.auth.notConfirmed : t.auth.invalid);
           return;
         }
+        await fetch("/api/lock/after-login", { method: "POST" }).catch(() => undefined); // le mot de passe vaut déverrouillage
         const next = params.get("next");
         router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
         router.refresh();

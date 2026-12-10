@@ -10,13 +10,13 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
   const first = await getSession();
   const reconciled = await reconcilePending(first.user.id).catch(() => null);
   const { plan, profile } = reconciled === "active" ? await getSession() : first;
-  const payment = reconciled === "active" ? "active" : fromUrl ?? (reconciled === "pending" ? "pending" : undefined);
+  // aucun message « en attente » : seul un paiement confirmé (ou un échec explicite) est annoncé
+  const payment = reconciled === "active" ? "active" : fromUrl;
   const { t, locale } = await getDict();
   const money = (p: "monthly" | "annual") => { const c = chargeFor(p); return formatPrice(c.minor, locale, c.currency); };
   const isPremium = plan !== "free";
   const banners: Record<string, { text: string; cls: string }> = {
     active: { text: t.prem.paidOk, cls: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
-    pending: { text: t.prem.paidPending, cls: "bg-amber-50 text-amber-800 ring-amber-200" },
     failed: { text: t.prem.paidFailed, cls: "bg-red-50 text-red-800 ring-red-200" },
     canceled: { text: t.prem.paidCanceled, cls: "bg-slate-100 text-slate-700 ring-slate-200" },
   };

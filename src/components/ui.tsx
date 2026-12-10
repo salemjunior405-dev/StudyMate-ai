@@ -29,6 +29,12 @@ export class ApiError extends Error {
 }
 
 /** Appel JSON vers nos routes API ; lève ApiError avec un code traduisible. */
+/** Application verrouillée (empreinte / code) : on affiche l'écran de déverrouillage. */
+export function goUnlock() {
+  if (typeof window === "undefined") return;
+  window.location.assign(`/unlock?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+}
+
 export async function postJson<T>(url: string, body: unknown): Promise<T> {
   let res: Response;
   try {
@@ -37,6 +43,7 @@ export async function postJson<T>(url: string, body: unknown): Promise<T> {
     throw new ApiError("network");
   }
   const data = await res.json().catch(() => ({}));
+  if (res.status === 423) goUnlock();
   if (!res.ok) throw new ApiError(data?.error ?? "generic");
   return data as T;
 }
