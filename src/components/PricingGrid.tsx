@@ -28,24 +28,25 @@ export function planFeatures(t: Dict, plan: Plan, locale: string): Feature[] {
 /**
  * Trois offres côte à côte. `action(plan)` fournit le bouton (inscription sur l'accueil, paiement sur la page Premium).
  */
-export function PricingGrid({ t, locale, prices, currency, action, current }: {
-  t: Dict; locale: string; prices: { monthly: number; annual: number }; currency: string;
+export type PriceLabels = { free: string; monthly: string; annual: string; annualPerMonth: string; annualSaves: boolean };
+
+export function PricingGrid({ t, locale, prices, action, current }: {
+  t: Dict; locale: string; prices: PriceLabels;
   action: (plan: Plan) => React.ReactNode; current?: Plan;
 }) {
-  const money = (x: number) => `${x.toLocaleString(locale)} ${currency}`;
   const cards: { plan: Plan; name: string; tag: string; price: React.ReactNode; sub?: React.ReactNode; highlight?: boolean }[] = [
-    { plan: "free", name: t.plans.free, tag: t.plans.freeTag, price: <>0 <span className="text-lg font-bold">{currency}</span></>, sub: t.plans.free0 },
+    { plan: "free", name: t.plans.free, tag: t.plans.freeTag, price: prices.free, sub: t.plans.free0 },
     {
       plan: "premium", name: t.plans.monthly, tag: t.plans.monthlyTag,
-      price: <>{prices.monthly.toLocaleString(locale)} <span className="text-lg font-bold">{currency}</span></>, sub: t.plans.perMonth,
+      price: prices.monthly, sub: t.plans.perMonth,
     },
     {
       plan: "premium_annual", name: t.plans.annual, tag: t.plans.annualTag, highlight: true,
-      price: <>{prices.annual.toLocaleString(locale)} <span className="text-lg font-bold">{currency}</span></>,
+      price: prices.annual,
       sub: (
         <>
-          {t.plans.perYear} · {t.plans.soit} {money(Math.round(prices.annual / 12))} {t.plans.perMonth}
-          {prices.annual < prices.monthly * 12 && <span className="ml-1 font-bold text-amber-300">· {t.plans.save}</span>}
+          {t.plans.perYear} · {t.plans.soit} {prices.annualPerMonth} {t.plans.perMonth}
+          {prices.annualSaves && <span className="ml-1 font-bold text-amber-300">· {t.plans.save}</span>}
         </>
       ),
     },

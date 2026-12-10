@@ -29,7 +29,7 @@ const mock = http.createServer(async (req, res) => {
     const id = nextId++;
     txs.set(id, {
       id, tx_ref: p.tx_ref, currency: p.currency, payment_type: "mobilemoneyrw",
-      amount: outcome === "underpaid" ? 100 : p.amount,
+      amount: outcome === "underpaid" ? 0.5 : p.amount,
       status: outcome === "failed" ? "failed" : "successful",
     });
     if (u.searchParams.get("noredirect")) return send(200, { id });
@@ -71,14 +71,14 @@ const daysLeft = (p) => (new Date(p.plan_expires_at).getTime() - Date.now()) / D
   const monthly = page.getByTestId("offer-premium").getByRole("button");
   const annual = page.getByTestId("offer-premium_annual").getByRole("button");
   assert(await seen(page.getByRole("heading", { name: "Premium Mensuel" })) && await seen(page.getByRole("heading", { name: "Premium Annuel" })), "offres mensuelle et annuelle séparées");
-  assert(/6\D?000 RWF/.test(await monthly.innerText()), "bouton mensuel 6 000 RWF");
-  assert(/60\D?000 RWF/.test(await annual.innerText()), "bouton annuel 60 000 RWF");
+  assert(/3,30\s?€/.test(await page.locator("[data-testid=offer-premium]").innerText()), "offre mensuelle 3,30 €");
+  assert(/33,00\s?€/.test(await page.locator("[data-testid=offer-premium_annual]").innerText()), "offre annuelle 33,00 €");
   await page.screenshot({ path: `${SHOTS}/30-premium.png`, fullPage: true });
 
   console.log("Prix imposé par le serveur");
   const r = await page.request.post(BASE + "/api/billing/checkout", { data: { period: "monthly", amount: 1, currency: "USD" } });
   const tamperRef = [...created.keys()].pop();
-  assert(r.ok() && created.get(tamperRef).amount === 6000 && created.get(tamperRef).currency === "RWF", "montant/devise envoyés par le navigateur ignorés (6000 RWF facturés)");
+  assert(r.ok() && created.get(tamperRef).amount === 3.3 && created.get(tamperRef).currency === "EUR", "montant/devise envoyés par le navigateur ignorés (3,30 EUR facturés)");
   assert((await page.request.post(BASE + "/api/billing/checkout", { data: { period: "lifetime" } })).status() === 400, "période inconnue refusée");
 
   console.log("Paiement annulé / échoué / montant insuffisant");
@@ -88,7 +88,7 @@ const daysLeft = (p) => (new Date(p.plan_expires_at).getTime() - Date.now()) / D
   assert(await seen(page.getByText("Le paiement n'a pas abouti")), "échec affiché");
   outcome = "underpaid"; await page.goto(BASE + "/premium"); await monthly.click(); await page.waitForURL("**/premium?payment=failed");
   const underpaidId = nextId - 1;
-  assert((await profile(email)).plan === "free", "100 RWF payés au lieu de 6000 → reste Gratuit");
+  assert((await profile(email)).plan === "free", "0,50 € payés au lieu de 3,30 € → reste Gratuit");
 
   console.log("Faux retour navigateur");
   await page.goto(`${BASE}/billing/return?status=successful&tx_ref=${tamperRef}&transaction_id=999999`);

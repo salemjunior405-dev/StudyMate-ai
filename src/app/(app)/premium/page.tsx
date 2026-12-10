@@ -1,7 +1,6 @@
-import { CalendarClock, ShieldCheck, Smartphone } from "lucide-react";
 import { PayButton } from "@/components/PayButton";
 import { PricingGrid } from "@/components/PricingGrid";
-import { CURRENCY, paymentsConfigured, PRICES } from "@/lib/payments";
+import { formatPrice, priceLabels, PRICES } from "@/lib/payments";
 import { getSession } from "@/lib/session";
 import { getDict } from "@/lib/i18n/server";
 
@@ -9,7 +8,7 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
   const { plan, profile } = await getSession();
   const { payment } = await searchParams;
   const { t, locale } = await getDict();
-  const money = (n: number) => `${n.toLocaleString(locale)} ${CURRENCY}`;
+  const money = (n: number) => formatPrice(n, locale);
   const isPremium = plan !== "free";
   const banners: Record<string, { text: string; cls: string }> = {
     active: { text: t.prem.paidOk, cls: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
@@ -34,7 +33,7 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
       )}
       <div className="pt-3">
         <PricingGrid
-          t={t} locale={locale} prices={PRICES} currency={CURRENCY} current={plan}
+          t={t} locale={locale} prices={priceLabels(locale)} current={plan}
           action={(p) =>
             p === "free" ? null : p === "premium" ? (
               <PayButton period="monthly" label={isPremium ? t.prem.extendMonthly : `${t.prem.payMonthly} — ${money(PRICES.monthly)}`} />
@@ -44,12 +43,6 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
           }
         />
       </div>
-      <div className="grid gap-3 text-sm text-slate-600 sm:grid-cols-3">
-        <p className="flex items-center gap-2.5 rounded-2xl bg-white p-4 ring-1 ring-slate-200"><Smartphone className="h-5 w-5 shrink-0 text-brand-600" aria-hidden /> MTN Mobile Money · {t.prem.card}</p>
-        <p className="flex items-center gap-2.5 rounded-2xl bg-white p-4 ring-1 ring-slate-200"><ShieldCheck className="h-5 w-5 shrink-0 text-brand-600" aria-hidden /> {t.prem.secure}</p>
-        <p className="flex items-center gap-2.5 rounded-2xl bg-white p-4 ring-1 ring-slate-200"><CalendarClock className="h-5 w-5 shrink-0 text-brand-600" aria-hidden /> {t.prem.noAuto}</p>
-      </div>
-      {!paymentsConfigured() && <p className="rounded-2xl bg-brand-50 p-4 text-center text-brand-800">{t.prem.payNote}</p>}
     </div>
   );
 }

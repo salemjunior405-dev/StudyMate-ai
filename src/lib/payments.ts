@@ -16,11 +16,22 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export type Period = "monthly" | "annual";
 export const PERIODS: Period[] = ["monthly", "annual"];
 
-export const CURRENCY = "RWF";
+/** Devise de facturation (code ISO 4217). Les prix sont en UNITÉS MINEURES (centimes pour l'euro). */
+export const CURRENCY = (process.env.PAYMENT_CURRENCY || "EUR").toUpperCase();
+const DECIMALS: Record<string, number> = { EUR: 2, USD: 2, GBP: 2, RWF: 0, XOF: 0, XAF: 0 };
+export const currencyDecimals = (c = CURRENCY) => DECIMALS[c] ?? 2;
 export const PRICES: Record<Period, number> = {
-  monthly: Number(process.env.PRICE_MONTHLY_RWF) || 6000,
-  annual: Number(process.env.PRICE_ANNUAL_RWF) || 60000,
+  monthly: Number(process.env.PRICE_MONTHLY_MINOR) || 330, // 3,30 €
+  annual: Number(process.env.PRICE_ANNUAL_MINOR) || 3300, // 33 € = 10 mois payés, 2 offerts
 };
+/** Montant mineur → montant décimal envoyé au prestataire (330 → 3.3). */
+export const toMajor = (minor: number, c = CURRENCY) => minor / 10 ** currencyDecimals(c);
+export function formatPrice(minor: number, locale: string, c = CURRENCY) {
+  const d = currencyDecimals(c);
+  return new Intl.NumberFormat(locale === "en" ? "en-IE" : "fr-FR", { style: "currency", currency: c, minimumFractionDigits: d, maximumFractionDigits: d }).format(toMajor(minor, c));
+}
+/** Moyens proposés : le Mobile Money Rwanda n'existe qu'en RWF ; en euros, carte bancaire. */
+export const paymentOptions = (c = CURRENCY) => (c === "RWF" ? "card,mobilemoneyrwanda" : "card");
 
 export const paymentsConfigured = () => Boolean(process.env.FLW_SECRET_KEY);
 
@@ -53,10 +64,10 @@ export async function createCheckout(opts: { userId: string; email: string; name
     method: "POST",
     body: JSON.stringify({
       tx_ref: txRef,
-      amount,
+      amount: toMajor(amount),
       currency: CURRENCY,
       redirect_url: `${opts.origin}/billing/return`,
-      payment_options: "card,mobilemoneyrwanda",
+      payment_options: paymentOptions(),
       customer: { email: opts.email, name: opts.name || opts.email },
       customizations: {
         title: "StudyMate AI Premium",
@@ -97,7 +108,9 @@ export async function verifyAndActivate(transactionId: string, expectedTxRef?: s
     return "failed";
   }
   if (d.status !== "successful") return "pending";
-  if (d.currency !== sub.currency || !(Number(d.amount) >= sub.amount)) {
+  // sub.amount est en unités mineures ; Flutterwave renvoie un montant décimal
+  const paidMinor = Math.round(Number(d.amount) * 10 ** currencyDecimals(sub.currency));
+  if (d.currency !== sub.currency || !(paidMinor >= sub.amount)) {
     console.error("[payments] montant ou devise incorrects", { txRef, amount: d.amount, currency: d.currency });
     return "failed";
   }
@@ -116,4 +129,15 @@ export function webhookAuthentic(headers: Headers) {
   if (!expected || !got) return false;
   const a = Buffer.from(expected), b = Buffer.from(got);
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Libellés de prix pour l'affichage (grille des offres). */
+export function priceLabels(locale: string) {
+  return {
+    free: formatPrice(0, locale),
+    monthly: formatPrice(PRICES.monthly, locale),
+    annual: formatPrice(PRICES.annual, locale),
+    annualPerMonth: formatPrice(Math.round(PRICES.annual / 12), locale),
+    annualSaves: PRICES.annual < PRICES.monthly * 12,
+  };
 }

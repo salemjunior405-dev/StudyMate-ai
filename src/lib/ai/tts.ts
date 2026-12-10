@@ -13,7 +13,7 @@ import { withModels } from "./gemini";
 export const TTS_MAX_CHARS = 700;
 const BUCKET = "tts-audio";
 let client: GoogleGenAI | null = null;
-const ai = () => (client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! }));
+const ai = () => (client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY!, apiVersion: "v1beta" }));
 const voice = () => process.env.GEMINI_TTS_VOICE || "Kore";
 
 export const ttsAvailable = () => Boolean(process.env.GEMINI_API_KEY);

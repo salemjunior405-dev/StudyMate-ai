@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Logo } from "@/components/brand/Logo";
 import { PricingGrid } from "@/components/PricingGrid";
-import { CURRENCY, PRICES } from "@/lib/payments";
+import { priceLabels } from "@/lib/payments";
 
 export default async function Home() {
   const { t, locale } = await getDict();
@@ -174,7 +174,7 @@ export default async function Home() {
           <p className="mx-auto mt-3 max-w-xl text-center text-slate-600">{h.priceSub}</p>
           <div className="mt-14">
             <PricingGrid
-              t={t} locale={locale} prices={PRICES} currency={CURRENCY}
+              t={t} locale={locale} prices={priceLabels(locale)}
               action={(plan) => (
                 <Link href={user ? (plan === "free" ? "/dashboard" : "/premium") : "/signup"} className={`${plan === "premium_annual" ? "btn bg-white text-brand-800 hover:bg-brand-50" : plan === "free" ? "btn-secondary" : "btn-primary"} w-full`}>
                   {plan === "free" ? t.plans.startFree : t.plans.choose}
@@ -182,7 +182,6 @@ export default async function Home() {
               )}
             />
           </div>
-          <p className="mt-6 text-center text-sm text-slate-500">{t.prem.methods}</p>
         </div>
       </section>
 

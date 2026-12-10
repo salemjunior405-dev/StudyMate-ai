@@ -102,3 +102,33 @@ describe("choix automatique du modèle Gemini", async () => {
     delete process.env.GEMINI_MODEL;
   });
 });
+
+describe("voix naturelle : requête envoyée à Google", () => {
+  it("passe par l'API v1beta avec speechConfig et renvoie un MP3", async () => {
+    process.env.GEMINI_API_KEY = "cle-de-test";
+    process.env.GEMINI_TTS_MODEL = "gemini-tts-test";
+    const realFetch = globalThis.fetch;
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+    const pcm = Buffer.alloc(24000 * 2 * 0.3).toString("base64");
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.includes("generativelanguage.googleapis.com")) return realFetch(input, init);
+      calls.push({ url, body: JSON.parse(String(init?.body ?? "{}")) });
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: pcm } }] } }] }), { headers: { "Content-Type": "application/json" } });
+    }) as typeof fetch;
+    try {
+      const { synthesize, cacheKey } = await import("@/lib/ai/tts");
+      const mp3 = await synthesize("Bonjour à tous.", "fr", cacheKey("Bonjour à tous.", "fr"));
+      expect(calls[0].url).toContain("/v1beta/models/gemini-tts-test:generateContent");
+      const cfg = calls[0].body.generationConfig as { responseModalities: string[]; speechConfig: unknown };
+      expect(cfg.responseModalities).toEqual(["AUDIO"]);
+      expect(cfg.speechConfig).toBeTruthy();
+      expect(mp3.length).toBeGreaterThan(500);
+      expect(mp3[0] === 0xff || mp3.subarray(0, 3).toString() === "ID3").toBe(true);
+    } finally {
+      globalThis.fetch = realFetch;
+      delete process.env.GEMINI_API_KEY;
+      delete process.env.GEMINI_TTS_MODEL;
+    }
+  });
+});

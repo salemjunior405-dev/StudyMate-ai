@@ -31,7 +31,7 @@ Limites par offre : `src/lib/plans.ts` (gratuit : 20 générations/mois, PDF 5 M
 | **IA — au choix** : Google Gemini (aistudio.google.com, clé gratuite sans carte bancaire) **ou** Anthropic Claude (console.anthropic.com, payant) | Résumés, quiz, flashcards, tuteur, OCR | `GEMINI_API_KEY` **ou** `ANTHROPIC_API_KEY` (**secrète**). Si `GEMINI_API_KEY` est définie, Gemini est utilisé. |
 | **Vercel** (vercel.com) — ou tout hébergeur Node | Hébergement + cron | `CRON_SECRET` |
 | SMTP (ex. Resend, Brevo) — recommandé | E-mails de confirmation fiables (le SMTP intégré de Supabase est limité à quelques e-mails/heure) | dans Supabase → Auth → SMTP |
-| **Flutterwave** (flutterwave.com) | Paiement Premium en RWF : MTN Mobile Money + carte bancaire (page de paiement hébergée) | `FLW_SECRET_KEY`, `FLW_WEBHOOK_HASH` (**secrètes**) ; prix : `PRICE_MONTHLY_RWF` (6000), `PRICE_ANNUAL_RWF` (60000) |
+| **Flutterwave** (flutterwave.com) | Paiement Premium en EUR par carte (page de paiement hébergée ; `PAYMENT_CURRENCY=RWF` active aussi MTN Mobile Money) | `FLW_SECRET_KEY`, `FLW_WEBHOOK_HASH` (**secrètes**) ; `PAYMENT_CURRENCY` (EUR), prix en centimes : `PRICE_MONTHLY_MINOR` (330 = 3,30 €), `PRICE_ANNUAL_MINOR` (3300 = 33 €) |
 
 Les clés secrètes ne sont lues que côté serveur ; aucune n'est préfixée `NEXT_PUBLIC_`.
 
