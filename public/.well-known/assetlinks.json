@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "rw.scolaria.app",
+      "sha256_cert_fingerprints": ["12:BA:D6:D1:1F:B5:B9:F1:D1:F6:5C:7B:27:8A:2B:81:46:6B:1D:BD:A6:85:EC:4D:24:53:14:A3:55:15:62:9B"]
+    }
+  }
+]

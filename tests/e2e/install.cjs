@@ -19,9 +19,17 @@ const seen = (loc) => loc.waitFor({ timeout: 8000 }).then(() => true, () => fals
   console.log("Android (Chrome)");
   let { ctx, page } = await open("Pixel 7");
   assert(await seen(page.getByTestId("install-android").first()) && await seen(page.getByTestId("install-ios").first()), "boutons Android et iPhone sur l'accueil");
-  await page.getByTestId("install-android").first().click();
-  assert(await seen(page.getByRole("dialog").getByText("Installer sur Android")), "guide Android si Chrome n'a pas encore proposé l'installation");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("install-android").first().click()]);
+  assert(dl.suggestedFilename() === "ScolarIA.apk", "« Télécharger pour Android » télécharge ScolarIA.apk");
+  const apk = await page.request.get(BASE + "/download/ScolarIA.apk");
+  const head = (await apk.body()).subarray(0, 2).toString();
+  assert(apk.status() === 200 && head === "PK" && apk.headers()["content-type"] === "application/vnd.android.package-archive", "fichier APK valide servi avec le bon type");
+  assert(await seen(page.getByRole("dialog").getByText("Installer ScolarIA sur Android")), "étapes affichées : ouvrir le fichier puis « Installer »");
   await page.screenshot({ path: `${SHOTS}/70-install-android.png` });
+  const links = await (await page.request.get(BASE + "/.well-known/assetlinks.json")).json();
+  assert(links[0].target.package_name === "rw.scolaria.app", "assetlinks.json publié (appli en plein écran, sans barre d'adresse)");
+  await page.getByRole("dialog").getByText("Installer sans télécharger").click();
+  assert(await seen(page.getByRole("dialog").getByText("Installer sur Android")), "autre méthode : installation par le menu de Chrome");
   assert(!(await page.getByText(/quelques minutes|trentaine de secondes/).count()), "aucun message d'attente affiché");
   // Chrome autorise l'installation PENDANT que le guide est ouvert → bouton direct dans la fenêtre
   await page.evaluate(() => {
