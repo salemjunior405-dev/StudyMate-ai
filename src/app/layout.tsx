@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Étudie intelligemment, réussis brillamment. — Study smart, succeed brilliantly.",
   applicationName: "ScolarIA",
   appleWebApp: { capable: true, title: "ScolarIA", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+  icons: { icon: "/icons/icon-192.png?v=2", apple: "/icons/apple-touch-icon.png?v=2" },
 };
 
 export const viewport: Viewport = {

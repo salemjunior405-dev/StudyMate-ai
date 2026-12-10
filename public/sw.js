@@ -1,6 +1,6 @@
 // Service worker minimal : rend l'application installable et affiche une page hors-ligne.
 // Les données (cours, API) ne sont jamais mises en cache : elles restent privées et à jour.
-const CACHE = "scolaria-v1";
+const CACHE = "scolaria-v2";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (e) => {
