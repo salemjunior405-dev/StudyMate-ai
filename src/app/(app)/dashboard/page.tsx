@@ -1,3 +1,4 @@
+import { InstallApp } from "@/components/InstallApp";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Crown, FileUp, Headphones, Sparkles, Zap } from "lucide-react";
 import { getSession, monthlyUsage, monthlyVoiceUsage } from "@/lib/session";
@@ -85,6 +86,8 @@ export default async function Dashboard() {
         )}
       </div>
 
+      <InstallApp card={{ title: t.install.title, text: t.install.text }} />
+
       <section>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-bold">{t.dash.recent}</h2>
@@ -106,3 +109,4 @@ export default async function Dashboard() {
     </div>
   );
 }
+

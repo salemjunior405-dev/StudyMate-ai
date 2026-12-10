@@ -10,6 +10,7 @@ import { Logo } from "@/components/brand/Logo";
 import { PricingGrid } from "@/components/PricingGrid";
 import { priceLabels } from "@/lib/payments";
 import { HeroDemo } from "@/components/marketing/HeroDemo";
+import { InstallApp } from "@/components/InstallApp";
 
 export default async function Home() {
   const { t, locale } = await getDict();
@@ -79,6 +80,10 @@ export default async function Home() {
                 <li key={x} className="flex items-center gap-2"><Check className="h-4 w-4 text-emerald-600" aria-hidden />{x}</li>
               ))}
             </ul>
+            <div className="mt-8">
+              <p className="mb-3 text-sm font-semibold text-slate-700">{t.install.title}</p>
+              <InstallApp />
+            </div>
           </div>
 
           {/* Aperçu de l'application : plusieurs filières */}
@@ -189,6 +194,10 @@ export default async function Home() {
           <Link href={ctaHref} className="btn relative mt-8 bg-white px-7 py-3.5 text-base text-brand-800 hover:bg-brand-50">
             {ctaLabel} <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
+          <div className="relative mt-8 flex flex-col items-center gap-3">
+            <p className="text-sm text-brand-100">{t.install.text}</p>
+            <InstallApp variant="dark" />
+          </div>
         </div>
       </section>
 
