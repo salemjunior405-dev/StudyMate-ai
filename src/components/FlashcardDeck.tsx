@@ -1,4 +1,5 @@
 "use client";
+import { ListenButton } from "./ListenButton";
 import { useMemo, useState } from "react";
 import { Sparkles, ChevronLeft, ChevronRight, Flag } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
@@ -84,6 +85,9 @@ export function FlashcardDeck({ courseId, initial }: { courseId: string; initial
               </div>
             </div>
           </button>
+          <div className="flex justify-center">
+            <ListenButton compact key={card.id + String(flipped)} text={flipped ? `${card.front}. ${card.back}` : card.front} />
+          </div>
           <div className="flex items-center justify-between gap-2">
             <button className="btn-secondary" onClick={() => go(-1)} disabled={idx === 0}><ChevronLeft className="h-4 w-4" aria-hidden /> {t.fc.prev}</button>
             <button className={`btn ${card.difficult ? "bg-amber-100 text-amber-800" : "btn-ghost"}`} onClick={() => toggleDifficult(card)} aria-pressed={card.difficult} aria-label={card.difficult ? t.fc.unmark : t.fc.markDifficult}>

@@ -1,4 +1,5 @@
 "use client";
+import { ListenButton } from "./ListenButton";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Send, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
@@ -95,6 +96,7 @@ export function TutorChat({ courseId, plan, initial }: { courseId: string; plan:
             </div>
           </div>
         ))}
+        {!busy && (() => { const last = [...msgs].reverse().find((m) => m.role === "assistant" && m.content); return last ? <div className="flex"><ListenButton compact key={last.id} text={last.content} /></div> : null; })()}
         <div ref={bottom} />
       </div>
       <ErrorBox message={error} />

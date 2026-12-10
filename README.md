@@ -57,6 +57,7 @@ npm run build && AI_MOCK=1 npx next start -p 3100 &
 node tests/e2e/flow.cjs                 # parcours complet dans Chromium (vue Pixel 7)
 node tests/e2e/quota.cjs                # quota atteint, cours trop long
 node tests/e2e/payment.cjs              # paiements contre un faux Flutterwave local (voir l'en-tête du fichier)
+node tests/e2e/audio.cjs                # lecture audio (synthèse vocale simulée), taille du texte
 node tests/e2e/reset.cjs                # bouton œil, mot de passe oublié via e-mail (Mailpit), nouveau mot de passe
 ```
 

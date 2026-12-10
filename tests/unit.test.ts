@@ -65,13 +65,40 @@ describe("offres", () => {
 });
 
 describe("choix automatique du modèle Gemini", async () => {
-  const { pickFlashModel } = await import("@/lib/ai/gemini");
-  it("prend le flash stable le plus récent", () => {
-    expect(pickFlashModel(["models/gemini-2.0-flash", "models/gemini-2.5-flash", "models/gemini-2.5-flash-lite", "models/gemini-2.5-pro", "models/gemini-3-flash-preview"])).toBe("gemini-2.5-flash");
-    expect(pickFlashModel(["models/gemini-2.5-flash", "models/gemini-3-flash"])).toBe("gemini-3-flash");
-  });
-  it("à défaut, un flash en préversion, jamais lite/image/tts", () => {
-    expect(pickFlashModel(["models/gemini-3-flash-preview", "models/gemini-3-flash-image", "models/gemini-3-flash-lite"])).toBe("gemini-3-flash-preview");
+  const { pickFlashModel, rankModels, withModels } = await import("@/lib/ai/gemini");
+  const { ApiError } = await import("@google/genai");
+  it("classe : flash stables récents, puis lite, jamais image/tts", () => {
+    expect(rankModels(["models/gemini-2.5-flash", "models/gemini-3.8-flash", "models/gemini-3.8-flash-lite", "models/gemini-2.5-pro", "models/gemini-3-flash-image", "models/gemini-4-flash-preview"]))
+      .toEqual(["gemini-3.8-flash", "gemini-2.5-flash", "gemini-3.8-flash-lite", "gemini-4-flash-preview"]);
     expect(pickFlashModel(["models/gemini-2.5-pro", "models/embedding-001"])).toBeNull();
+  });
+  it("bascule tout seul sur un autre modèle quand le premier est saturé", async () => {
+    process.env.GEMINI_MODEL = "sature,libre";
+    const tried: string[] = [];
+    const out = await withModels(async (m) => {
+      tried.push(m);
+      if (m === "sature") throw new ApiError({ message: "high demand", status: 503 });
+      return "ok:" + m;
+    });
+    expect(out).toBe("ok:libre");
+    expect(tried).toEqual(["sature", "libre"]);
+  });
+  it("réessaie après une courte attente si tous les modèles sont saturés", async () => {
+    process.env.GEMINI_MODEL = "x1,x2";
+    let calls = 0;
+    const out = await withModels(async (m) => {
+      calls++;
+      if (calls <= 2) throw new ApiError({ message: "quota", status: 429 });
+      return m;
+    });
+    expect(calls).toBe(3);
+    expect(out).toBe("x1");
+  });
+  it("ne réessaie pas une erreur définitive (clé invalide)", async () => {
+    process.env.GEMINI_MODEL = "y1,y2";
+    let calls = 0;
+    await expect(withModels(async () => { calls++; throw new ApiError({ message: "bad key", status: 400 }); })).rejects.toThrow();
+    expect(calls).toBe(1);
+    delete process.env.GEMINI_MODEL;
   });
 });

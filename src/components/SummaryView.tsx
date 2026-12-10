@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { STUDY_LEVELS } from "@/lib/plans";
 import type { SummaryStored } from "@/lib/ai/schemas";
 import { ErrorBox, Spinner, postJson, useErr } from "./ui";
+import { ListenButton } from "./ListenButton";
 
 type Row = { id: string; study_level: string; content: SummaryStored; created_at: string };
 
@@ -29,6 +30,16 @@ export function SummaryView({ courseId, defaultLevel, initial }: { courseId: str
   }
 
   const s = row?.content;
+  const spoken = s
+    ? [
+        s.title + ".",
+        `${t.sum.overview}. ${s.overview}`,
+        `${t.sum.essentials}.`, ...s.essentials.map((e) => `${e.concept} : ${e.explanation}`),
+        ...(s.definitions.length ? [`${t.sum.definitions}.`, ...s.definitions.map((d) => `${d.term} : ${d.definition}`)] : []),
+        `${t.sum.keyPoints}.`, ...s.key_points,
+        ...(s.gaps.length ? [`${t.sum.gaps}.`, ...s.gaps] : []),
+      ].map((x) => (/[.!?]$/.test(x.trim()) ? x : x + ".")).join(" ")
+    : "";
   return (
     <div className="space-y-4">
       <div className="card flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -47,6 +58,7 @@ export function SummaryView({ courseId, defaultLevel, initial }: { courseId: str
       {!s && !busy && <p className="card text-slate-600">{t.sum.none}</p>}
       {s && (
         <div className="space-y-4" data-testid="summary">
+          <ListenButton text={spoken} />
           <section className="card">
             <h2 className="text-lg font-bold text-brand-900">{s.title}</h2>
             <h3 className="mt-3 font-semibold text-brand-700">{t.sum.overview}</h3>

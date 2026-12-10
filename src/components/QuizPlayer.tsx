@@ -1,4 +1,5 @@
 "use client";
+import { ListenButton } from "./ListenButton";
 import { useState } from "react";
 import { Sparkles, Check, X, Quote, RotateCcw } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
@@ -107,6 +108,7 @@ export function QuizPlayer({ courseId, initial, attempts: initialAttempts }: { c
                 ))}
               </ul>
               <p className="mt-3 text-sm"><span className="font-semibold text-brand-700">{t.quiz.explanation} : </span>{q.explanation}</p>
+              <ListenButton compact className="mt-2" text={`${q.question} ${t.quiz.correct} : ${q.options[q.correct_index]}. ${t.quiz.explanation} : ${q.explanation}`} />
               <p className="mt-2 flex gap-1.5 text-xs italic text-slate-500">
                 <Quote className="h-3 w-3 shrink-0" aria-hidden />
                 <span>{t.quiz.fromCourse} : « {q.source_quote} »{!q.verified && <span className="ml-1 not-italic text-amber-700">— {t.quiz.unverified}</span>}</span>

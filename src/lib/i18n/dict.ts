@@ -96,6 +96,7 @@ const fr = {
     paidFailed: "Le paiement n'a pas abouti. Aucun montant n'a été activé ; tu peux réessayer.", paidCanceled: "Paiement annulé.",
     providerDown: "Le service de paiement ne répond pas. Réessaie dans quelques minutes.",
   },
+  audio: { listen: "Écouter", pause: "Pause", resume: "Reprendre", stop: "Arrêter la lecture", speed: "Vitesse de lecture" },
   err: {
     rateLimited: "Trop de demandes pour le moment, réessaie dans une minute.",
     quota: "Tu as atteint ta limite de générations IA pour ce mois. Passe à Premium ou attends le mois prochain.",
@@ -208,6 +209,7 @@ const en: Dict = {
     paidFailed: "The payment did not go through. Nothing was activated; you can try again.", paidCanceled: "Payment canceled.",
     providerDown: "The payment service is not responding. Try again in a few minutes.",
   },
+  audio: { listen: "Listen", pause: "Pause", resume: "Resume", stop: "Stop reading", speed: "Reading speed" },
   err: {
     rateLimited: "Too many requests right now, please try again in a minute.",
     quota: "You've reached your AI generation limit for this month. Go Premium or wait until next month.",
