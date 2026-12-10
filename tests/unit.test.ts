@@ -136,3 +136,34 @@ describe("voix naturelle : requête envoyée à Google", () => {
     }
   });
 });
+
+describe("voix naturelle : fin de lecture propre", () => {
+  const RATE = 24000;
+  const tone = (ms: number, amp: number) => Array.from({ length: (RATE * ms) / 1000 }, (_, i) => Math.round(Math.sin(i / 6) * amp));
+  const hiss = (ms: number, amp: number) => Array.from({ length: (RATE * ms) / 1000 }, (_, i) => ((i * 7919) % 200 - 100) * (amp / 100));
+  const zeros = (ms: number) => Array((RATE * ms) / 1000).fill(0);
+  const rmsOf = (a: ArrayLike<number>, from: number, to: number) => { let s = 0; for (let i = from; i < to; i++) s += a[i] * a[i]; return Math.sqrt(s / Math.max(1, to - from)); };
+
+  it("retire le bruit isolé et le souffle après le dernier mot, sans couper la parole", async () => {
+    const { cleanPcm } = await import("@/lib/ai/tts");
+    const speech = [...tone(800, 9000), ...zeros(120), ...tone(600, 9000)];
+    const input = Int16Array.from([...speech, ...zeros(500), ...tone(120, 7000), ...hiss(900, 400)]);
+    const out = cleanPcm(input, RATE);
+    // toute la parole est conservée
+    expect(out.length).toBeGreaterThanOrEqual(speech.length);
+    expect(rmsOf(out, speech.length - RATE * 0.3, speech.length - RATE * 0.1)).toBeGreaterThan(5000);
+    // le bruit (0,5 s après la parole) a disparu
+    expect(out.length).toBeLessThan(speech.length + RATE * 0.5);
+    // fin douce : les 150 dernières ms sont un silence parfait, et le fondu évite le « clic »
+    expect(Array.from(out.slice(-RATE * 0.15)).every((v) => v === 0)).toBe(true);
+    const lastSound = out.length - RATE * 0.15 - 1;
+    expect(Math.abs(out[lastSound])).toBeLessThan(400);
+  });
+
+  it("ne touche pas à un dernier mot normal", async () => {
+    const { cleanPcm } = await import("@/lib/ai/tts");
+    const speech = [...tone(700, 9000), ...zeros(100), ...tone(400, 9000)];
+    const out = cleanPcm(Int16Array.from([...speech, ...zeros(300)]), RATE);
+    expect(rmsOf(out, speech.length - RATE * 0.25, speech.length - RATE * 0.07)).toBeGreaterThan(5000);
+  });
+});
