@@ -123,6 +123,10 @@ describe("voix naturelle : requête envoyée à Google", () => {
       const cfg = calls[0].body.generationConfig as { responseModalities: string[]; speechConfig: unknown };
       expect(cfg.responseModalities).toEqual(["AUDIO"]);
       expect(cfg.speechConfig).toBeTruthy();
+      // le texte SEUL est envoyé : aucune consigne qui serait lue à voix haute avant le contenu
+      const contents = calls[0].body.contents as { parts: { text: string }[] }[];
+      expect(contents).toHaveLength(1);
+      expect(contents[0].parts).toEqual([{ text: "Bonjour à tous." }]);
       expect(mp3.length).toBeGreaterThan(500);
       expect(mp3[0] === 0xff || mp3.subarray(0, 3).toString() === "ID3").toBe(true);
     } finally {

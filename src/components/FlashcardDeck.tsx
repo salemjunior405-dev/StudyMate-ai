@@ -1,7 +1,7 @@
 "use client";
 import { ListenButton } from "./ListenButton";
-import { useMemo, useState } from "react";
-import { Sparkles, ChevronLeft, ChevronRight, Flag } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Sparkles, ChevronLeft, ChevronRight, Flag, Volume2, VolumeX } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { createClient } from "@/lib/supabase/client";
 import { ErrorBox, Spinner, postJson, useErr } from "./ui";
@@ -17,6 +17,15 @@ export function FlashcardDeck({ courseId, initial }: { courseId: string; initial
   const [flipped, setFlipped] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Lecture automatique de la face visible (activée par défaut, mémorisée sur l'appareil)
+  // null tant que le choix enregistré n'est pas lu : évite de lancer la voix avant de le connaître
+  const [autoRead, setAutoRead] = useState<boolean | null>(null);
+  useEffect(() => setAutoRead(localStorage.getItem("fc-autoread") !== "0"), []);
+  const toggleAutoRead = () => {
+    const next = !autoRead;
+    localStorage.setItem("fc-autoread", next ? "1" : "0");
+    setAutoRead(next);
+  };
 
   const deck = useMemo(() => (onlyDifficult ? cards.filter((c) => c.difficult) : cards), [cards, onlyDifficult]);
   const card = deck[Math.min(idx, Math.max(0, deck.length - 1))];
@@ -85,8 +94,11 @@ export function FlashcardDeck({ courseId, initial }: { courseId: string; initial
               </div>
             </div>
           </button>
-          <div className="flex justify-center">
-            <ListenButton compact key={card.id + String(flipped)} text={flipped ? `${card.front}. ${card.back}` : card.front} />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <ListenButton compact autoPlay={autoRead === true} key={card.id + String(flipped) + String(autoRead)} text={flipped ? card.back : card.front} />
+            <button type="button" onClick={toggleAutoRead} className="chip-action" aria-pressed={autoRead === true} data-testid="autoread">
+              {autoRead !== false ? <Volume2 className="h-4 w-4" aria-hidden /> : <VolumeX className="h-4 w-4" aria-hidden />} {autoRead !== false ? t.fc.autoOn : t.fc.autoOff}
+            </button>
           </div>
           <div className="flex items-center justify-between gap-2">
             <button className="btn-secondary" onClick={() => go(-1)} disabled={idx === 0}><ChevronLeft className="h-4 w-4" aria-hidden /> {t.fc.prev}</button>

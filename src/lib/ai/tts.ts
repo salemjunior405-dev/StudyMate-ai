@@ -18,13 +18,8 @@ const voice = () => process.env.GEMINI_TTS_VOICE || "Kore";
 
 export const ttsAvailable = () => Boolean(process.env.GEMINI_API_KEY);
 
-const STYLE = {
-  fr: "Lis le texte suivant en français, d'une voix naturelle, claire et posée, comme un professeur bienveillant qui explique son cours :",
-  en: "Read the following text in English, in a natural, clear and calm voice, like a kind teacher explaining a lesson:",
-} as const;
-
 export function cacheKey(text: string, locale: "fr" | "en") {
-  return createHash("sha256").update(`v1|${voice()}|${locale}|${text}`).digest("hex") + ".mp3";
+  return createHash("sha256").update(`v2|${voice()}|${locale}|${text}`).digest("hex") + ".mp3";
 }
 
 export function pcmToMp3(pcm: Buffer, sampleRate: number): Buffer {
@@ -41,13 +36,14 @@ export async function cachedAudio(key: string): Promise<Buffer | null> {
   return data ? Buffer.from(await data.arrayBuffer()) : null;
 }
 
-export async function synthesize(text: string, locale: "fr" | "en", key: string): Promise<Buffer> {
+export async function synthesize(text: string, _locale: "fr" | "en", key: string): Promise<Buffer> {
   type Part = { inlineData?: { data?: string; mimeType?: string } };
   const r = await withModels(
     (model) =>
       ai().models.generateContent({
         model,
-        contents: [{ role: "user", parts: [{ text: `${STYLE[locale]}\n\n${text}` }] }],
+        // Le texte SEUL : toute consigne ajoutée (« Lis ce texte… ») finit parfois lue à voix haute avant le contenu.
+        contents: [{ role: "user", parts: [{ text }] }],
         config: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice() } } } },
       }),
     "tts",

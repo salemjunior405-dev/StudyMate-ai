@@ -108,6 +108,7 @@ const fr = {
     noAnswer: "Sans réponse",
   },
   fc: {
+    autoOn: "Lecture auto : activée", autoOff: "Lecture auto : désactivée",
     none: "Aucune flashcard pour ce cours.", flip: "Touche la carte pour la retourner", front: "Question", back: "Réponse",
     difficult: "Difficile", markDifficult: "Marquer difficile", unmark: "Retirer « difficile »", onlyDifficult: "Seulement les difficiles", all: "Toutes",
     prev: "Précédente", next: "Suivante",
@@ -264,6 +265,7 @@ const en: Dict = {
     noAnswer: "No answer",
   },
   fc: {
+    autoOn: "Auto-read: on", autoOff: "Auto-read: off",
     none: "No flashcards for this course yet.", flip: "Tap the card to flip it", front: "Question", back: "Answer",
     difficult: "Difficult", markDifficult: "Mark difficult", unmark: "Unmark difficult", onlyDifficult: "Difficult only", all: "All",
     prev: "Previous", next: "Next",

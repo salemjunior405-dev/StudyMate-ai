@@ -49,7 +49,7 @@ function pickVoice(lang: string) {
 
 type State = "idle" | "loading" | "playing" | "paused";
 
-export function ListenButton({ text, compact, className = "" }: { text: string; compact?: boolean; className?: string }) {
+export function ListenButton({ text, compact, autoPlay, className = "" }: { text: string; compact?: boolean; autoPlay?: boolean; className?: string }) {
   const { t, locale } = useI18n();
   const me = useRef(Symbol("listen"));
   const [state, setState] = useState<State>("idle");
@@ -71,6 +71,12 @@ export function ListenButton({ text, compact, className = "" }: { text: string; 
       listeners.delete(onOther);
       if (activeOwner === owner) { hardStop(); activeOwner = null; }
     };
+  }, []);
+
+  // Lecture automatique (cartes mémoire) : démarre dès l'affichage du texte
+  useEffect(() => {
+    if (autoPlay && text.trim()) start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function fetchChunk(i: number): Promise<string> {
@@ -159,7 +165,9 @@ export function ListenButton({ text, compact, className = "" }: { text: string; 
     cache.current.clear();
     setNote(null);
     mode.current = "natural";
-    chunks.current = chunkText(text, 600);
+    // premier passage court : le son démarre vite, la suite est préparée pendant l'écoute
+    const [first = "", ...rest] = chunkText(text, 200);
+    chunks.current = [first, ...chunkText(rest.join(" "), 600)].filter(Boolean);
     setState("loading");
     playNatural(0, myRun);
   }
