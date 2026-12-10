@@ -22,7 +22,7 @@ const seen = (loc) => loc.waitFor({ timeout: 8000 }).then(() => true, () => fals
   await page.getByTestId("install-android").first().click();
   assert(await seen(page.getByRole("dialog").getByText("Installer sur Android")), "guide Android si Chrome n'a pas encore proposé l'installation");
   await page.screenshot({ path: `${SHOTS}/70-install-android.png` });
-  assert(await seen(page.getByTestId("install-wait")), "explique que Chrome propose l'installation après quelques secondes");
+  assert(!(await page.getByText(/quelques minutes|trentaine de secondes/).count()), "aucun message d'attente affiché");
   // Chrome autorise l'installation PENDANT que le guide est ouvert → bouton direct dans la fenêtre
   await page.evaluate(() => {
     const e = new Event("beforeinstallprompt", { cancelable: true });

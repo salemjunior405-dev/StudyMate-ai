@@ -152,7 +152,7 @@ const fr = {
     io1: "Ouvre d'abord ce site dans Safari (studymate-rw.vercel.app).",
     inappTitle: "Ouvre d'abord le site dans ton navigateur", w1: "Tu es dans le navigateur d'une autre appli (WhatsApp, Snapchat…). Touche le menu", w2: "Choisis « Ouvrir dans Chrome » (ou « Ouvrir dans le navigateur » ; sur iPhone : Safari).", w3: "Puis touche à nouveau « Télécharger l'application ».",
     note: "Rien à payer, aucun fichier à télécharger : l'application se met à jour toute seule.", ok: "J'ai compris", close: "Fermer",
-    now: "Installer maintenant", wait: "L'option n'apparaît pas encore ? Chrome la propose après une trentaine de secondes sur le site : garde cette fenêtre ouverte, le bouton « Installer maintenant » s'affichera ici tout seul.",
+    now: "Installer maintenant",
   },
   lock: {
     title: "Verrouillage par empreinte", desc: "Protège ton compte : StudyMate demande ton empreinte, ton visage ou le code de ton téléphone à l'ouverture et après 30 minutes sans utilisation.",
@@ -333,7 +333,7 @@ const en: Dict = {
     io1: "First open this site in Safari (studymate-rw.vercel.app).",
     inappTitle: "First open the site in your browser", w1: "You're in another app's browser (WhatsApp, Snapchat…). Tap the menu", w2: "Choose \"Open in Chrome\" (or \"Open in browser\"; on iPhone: Safari).", w3: "Then tap \"Download the app\" again.",
     note: "Nothing to pay, no file to download: the app updates itself.", ok: "Got it", close: "Close",
-    now: "Install now", wait: "Option not showing yet? Chrome offers it after about thirty seconds on the site: keep this window open and an \"Install now\" button will appear here by itself.",
+    now: "Install now",
   },
   lock: {
     title: "Fingerprint lock", desc: "Protect your account: StudyMate asks for your fingerprint, face or phone passcode when you open it and after 30 minutes of inactivity.",
