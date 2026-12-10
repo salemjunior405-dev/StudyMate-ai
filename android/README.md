@@ -1,6 +1,8 @@
-# Application Android ScolarIA (TWA)
+# Application Android ScolarIA
 
-Coque Android qui ouvre https://scolaria-rw.vercel.app en plein écran (Trusted Web Activity).
+Application Android (WebView) qui affiche https://scolaria-rw.vercel.app directement, sans passer par Chrome :
+écran de démarrage avec le logo, import de PDF, lecture audio, empreinte (WebAuthn si le WebView du téléphone le permet),
+page « Pas de connexion » hors ligne, liens tel:/Mobile Money ouverts dans l'appli concernée.
 Le contenu vient du site : une mise à jour du site met l'appli à jour sans republier l'APK.
 
 Construire (JDK 17+, Gradle 8.13+, Android SDK platform 36) :
@@ -12,4 +14,4 @@ Construire (JDK 17+, Gradle 8.13+, Android SDK platform 36) :
 La clé de signature n'est PAS dans le dépôt. Elle est conservée dans les variables d'environnement
 Vercel `ANDROID_KEYSTORE_B64` et `ANDROID_KEYSTORE_PASS` (sensibles). Toujours signer avec la même clé :
 sinon Android refuse la mise à jour, et l'empreinte de `public/.well-known/assetlinks.json` ne correspond plus
-(la barre d'adresse réapparaît dans l'appli). Incrémenter `versionCode` à chaque nouvel APK.
+(l'empreinte ne marche plus dans l'appli). Incrémenter `versionCode` à chaque nouvel APK.

@@ -43,6 +43,12 @@ const seen = (loc) => loc.waitFor({ timeout: 8000 }).then(() => true, () => fals
   assert(await seen(page.getByText("Application installée").first()), "confirmation après installation");
   await ctx.close();
 
+  console.log("Application Android ScolarIA");
+  ({ ctx, page } = await open("Pixel 7", "Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UQ1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 ScolarIAApp/2"));
+  await page.waitForTimeout(800);
+  assert(!(await page.getByTestId("install-android").count()), "dans l'application, les boutons de téléchargement sont masqués");
+  await ctx.close();
+
   console.log("iPhone (Safari)");
   ({ ctx, page } = await open("iPhone 13"));
   await page.getByTestId("install-ios").first().click();

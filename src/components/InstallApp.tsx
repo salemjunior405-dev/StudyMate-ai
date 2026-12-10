@@ -28,7 +28,11 @@ export function InstallApp({ variant = "light", card }: { variant?: "light" | "d
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+      /ScolarIAApp\//.test(navigator.userAgent); // déjà dans l'application Android
+
     setInstalled(standalone);
     setCanPrompt(Boolean(window.__smInstall));
     const ready = () => setCanPrompt(true);
