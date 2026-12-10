@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, Plus, History, User, Crown, LogOut, Sparkles } from "lucide-react";
@@ -22,6 +23,27 @@ export function AppNav({ plan, name, email, expiresAt }: { plan: Plan; name: str
   const active = (href: string) => path === href || (href !== "/dashboard" && href !== "/courses/new" && path.startsWith(href));
   const planName = plan === "premium_annual" ? t.plans.annual : plan === "premium" ? t.plans.monthly : t.plans.free;
   const initials = (name || email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0]?.toUpperCase()).join("");
+
+  // Clavier ouvert (saisie dans un champ) : on cache la barre du bas, sinon elle recouvre le champ au-dessus du clavier.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const isField = (el: Element | null) =>
+      !!el && (el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el as HTMLElement).isContentEditable ||
+        (el.tagName === "INPUT" && !["checkbox", "radio", "button", "submit", "range", "file", "color"].includes((el as HTMLInputElement).type)));
+    const onIn = (e: FocusEvent) => { if (isField(e.target as Element)) setTyping(true); };
+    const onOut = () => setTimeout(() => setTyping(isField(document.activeElement)), 0);
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    return () => { document.removeEventListener("focusin", onIn); document.removeEventListener("focusout", onOut); };
+  }, []);
+  // le clavier réduit la fenêtre : on garde le champ actif visible
+  useEffect(() => {
+    if (!typing) return;
+    const keep = () => (document.activeElement as HTMLElement | null)?.scrollIntoView?.({ block: "nearest" });
+    window.addEventListener("resize", keep);
+    window.visualViewport?.addEventListener("resize", keep);
+    return () => { window.removeEventListener("resize", keep); window.visualViewport?.removeEventListener("resize", keep); };
+  }, [typing]);
 
   async function logout() {
     await createClient().auth.signOut();
@@ -92,7 +114,7 @@ export function AppNav({ plan, name, email, expiresAt }: { plan: Plan; name: str
       <div className="fixed right-6 top-4 z-30 hidden lg:block"><LanguageSwitch /></div>
 
       {/* Barre de navigation basse (téléphone) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+      <nav data-testid="bottom-nav" className={`${typing ? "hidden" : ""} fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden`}>
         <div className="grid grid-cols-5 items-end">
           {items.map((i) => {
             const isImport = i.href === "/courses/new";
