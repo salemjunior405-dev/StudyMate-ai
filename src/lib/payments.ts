@@ -1,9 +1,11 @@
 import "server-only";
 import { timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import * as saspay from "@/lib/saspay";
 
 /**
- * Paiements Premium via Flutterwave (page de paiement hébergée : carte bancaire + Mobile Money Rwanda).
+ * Paiements Premium. Prestataire : SasPay (Mobile Money / carte, facturé en RWF) si SASPAY_API_KEY est définie,
+ * sinon Flutterwave (page de paiement hébergée). PAYMENT_PROVIDER=saspay|flutterwave force le choix.
  *
  * Règles de sécurité :
  *  - le prix est fixé ici, jamais par le navigateur ;
@@ -33,7 +35,27 @@ export function formatPrice(minor: number, locale: string, c = CURRENCY) {
 /** Moyens proposés : le Mobile Money Rwanda n'existe qu'en RWF ; en euros, carte bancaire. */
 export const paymentOptions = (c = CURRENCY) => (c === "RWF" ? "card,mobilemoneyrwanda" : "card");
 
-export const paymentsConfigured = () => Boolean(process.env.FLW_SECRET_KEY);
+export type Provider = "saspay" | "flutterwave";
+export function paymentProvider(): Provider {
+  const forced = process.env.PAYMENT_PROVIDER?.toLowerCase();
+  if (forced === "saspay" || forced === "flutterwave") return forced;
+  return process.env.SASPAY_API_KEY ? "saspay" : "flutterwave";
+}
+export const paymentsConfigured = () =>
+  paymentProvider() === "saspay" ? saspay.saspayConfigured() : Boolean(process.env.FLW_SECRET_KEY);
+
+/**
+ * Montant réellement facturé. SasPay ne gère pas l'euro : au Rwanda on encaisse en RWF (Mobile Money),
+ * à un prix fixe équivalent à l'affichage en euros (modifiable : PRICE_MONTHLY_RWF / PRICE_ANNUAL_RWF).
+ */
+export function chargeFor(period: Period): { currency: string; minor: number } {
+  if (paymentProvider() === "saspay") {
+    const currency = (process.env.SASPAY_CURRENCY || "RWF").toUpperCase();
+    const minor = period === "annual" ? Number(process.env.PRICE_ANNUAL_RWF) || 53000 : Number(process.env.PRICE_MONTHLY_RWF) || 5300;
+    return { currency, minor };
+  }
+  return { currency: CURRENCY, minor: PRICES[period] };
+}
 
 /** URL de l'API. Surchargeable uniquement hors Vercel (serveur factice des tests automatisés). */
 function apiBase() {
@@ -52,6 +74,7 @@ async function flw(path: string, init?: RequestInit) {
 }
 
 export async function createCheckout(opts: { userId: string; email: string; name: string; period: Period; origin: string; locale: string }) {
+  if (paymentProvider() === "saspay") return createSaspayCheckout(opts);
   const admin = createAdminClient();
   const txRef = `sm_${crypto.randomUUID()}`;
   const amount = PRICES[opts.period];
@@ -131,13 +154,105 @@ export function webhookAuthentic(headers: Headers) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Libellés de prix pour l'affichage (grille des offres). */
+/** Libellés de prix pour l'affichage (grille des offres) + montant réellement facturé s'il diffère. */
 export function priceLabels(locale: string) {
+  const m = chargeFor("monthly"), a = chargeFor("annual");
+  const differs = m.currency !== CURRENCY;
   return {
+    chargedMonthly: differs ? formatPrice(m.minor, locale, m.currency) : undefined,
+    chargedAnnual: differs ? formatPrice(a.minor, locale, a.currency) : undefined,
     free: formatPrice(0, locale),
     monthly: formatPrice(PRICES.monthly, locale),
     annual: formatPrice(PRICES.annual, locale),
     annualPerMonth: formatPrice(Math.round(PRICES.annual / 12), locale),
     annualSaves: PRICES.annual < PRICES.monthly * 12,
   };
+}
+
+/* ------------------------------------------------------------------ SasPay */
+
+async function createSaspayCheckout(opts: { userId: string; email: string; name: string; period: Period; origin: string; locale: string }) {
+  const admin = createAdminClient();
+  const txRef = `sm_${crypto.randomUUID()}`;
+  const { currency, minor } = chargeFor(opts.period);
+  const { error } = await admin.from("subscriptions").insert({
+    user_id: opts.userId, provider: "saspay", status: "pending", tx_ref: txRef, period: opts.period, amount: minor, currency,
+  });
+  if (error) throw new Error("subscription insert: " + error.message);
+  try {
+    const en = opts.locale === "en";
+    const session = await saspay.createSession({
+      amount: saspay.minorToDecimal(minor, currencyDecimals(currency)),
+      currency,
+      country: currency === "RWF" ? "RW" : undefined,
+      customer_email: opts.email,
+      customer_name: opts.name || opts.email.split("@")[0],
+      description: opts.period === "annual" ? (en ? "StudyMate AI Premium — 1 year" : "StudyMate AI Premium — 1 an") : (en ? "StudyMate AI Premium — 1 month" : "StudyMate AI Premium — 1 mois"),
+      return_url: `${opts.origin}/billing/return?ref=${txRef}`,
+      metadata: { tx_ref: txRef, user_id: opts.userId, period: opts.period },
+    });
+    await admin.from("subscriptions").update({ provider_session: session.id }).eq("tx_ref", txRef);
+    return { url: session.checkout_url };
+  } catch (e) {
+    await admin.from("subscriptions").update({ status: "failed" }).eq("tx_ref", txRef);
+    throw e;
+  }
+}
+
+/**
+ * Vérifie un abonnement SasPay AUPRÈS DE SASPAY (jamais d'après le navigateur ou le corps du webhook) :
+ * session payée → paiement SUCCESS, même devise, montant demandé ≥ prix, rattaché à NOTRE session et à NOTRE référence.
+ */
+export async function verifySaspay(txRef: string): Promise<VerifyResult> {
+  if (!/^sm_[0-9a-f-]{36}$/.test(txRef)) return "failed";
+  const admin = createAdminClient();
+  const { data: sub } = await admin.from("subscriptions")
+    .select("status, amount, currency, provider, provider_session").eq("tx_ref", txRef).maybeSingle();
+  if (!sub || sub.provider !== "saspay" || !sub.provider_session) return "failed";
+  if (sub.status === "active") return "active";
+  if (sub.status === "failed") return "failed";
+
+  const st = await saspay.sessionStatus(sub.provider_session);
+  if (!st) return "pending"; // API indisponible : le webhook ou la prochaine visite prendront le relais
+  if (st.status === "EXPIRED" || st.status === "CANCELLED") {
+    await admin.from("subscriptions").update({ status: "failed" }).eq("tx_ref", txRef).eq("status", "pending");
+    return "failed";
+  }
+  if (!st.transaction_id || (st.status !== "PAID" && st.transaction_status !== "SUCCESS")) return "pending";
+
+  const p = await saspay.verifyPayment(st.transaction_id);
+  if (!p) return "pending";
+  if (p.status === "FAILED" || p.status === "CANCELLED") return "pending"; // le client peut réessayer sur la même page
+  if (p.status !== "SUCCESS") return "pending";
+  const requested = saspay.decimalToMinor(p.amounts?.requested ?? p.requested_amount, currencyDecimals(sub.currency));
+  const metaRef = p.metadata && typeof p.metadata.tx_ref === "string" ? p.metadata.tx_ref : undefined;
+  const sessionOk = !p.checkout_session || p.checkout_session === sub.provider_session;
+  if ((p.amounts?.currency ?? p.currency) !== sub.currency || !(requested >= sub.amount) || !sessionOk || (metaRef && metaRef !== txRef)) {
+    console.error("[payments] saspay : paiement non conforme", { txRef, currency: p.currency, requested, session: p.checkout_session });
+    return "failed";
+  }
+  const { error } = await admin.rpc("activate_premium", {
+    p_tx_ref: txRef, p_provider_ref: String(p.id), p_payment_type: `saspay:${p.network_code ?? p.network ?? ""}`,
+  });
+  if (error) {
+    console.error("[payments] activation", error.message);
+    return "pending";
+  }
+  return "active";
+}
+
+/** Rattrapage : à l'affichage de la page Premium, re-vérifie les paiements SasPay récents encore en attente. */
+export async function reconcilePending(userId: string): Promise<VerifyResult | null> {
+  if (paymentProvider() !== "saspay" || !saspay.saspayConfigured()) return null;
+  const since = new Date(Date.now() - 2 * 86400e3).toISOString();
+  const { data } = await createAdminClient().from("subscriptions").select("tx_ref")
+    .eq("user_id", userId).eq("provider", "saspay").eq("status", "pending").gte("created_at", since)
+    .order("created_at", { ascending: false }).limit(3);
+  let out: VerifyResult | null = null;
+  for (const row of data ?? []) {
+    const r = await verifySaspay(row.tx_ref).catch(() => "pending" as const);
+    if (r === "active") return "active";
+    out ??= r;
+  }
+  return out;
 }

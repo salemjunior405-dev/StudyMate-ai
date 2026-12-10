@@ -1,14 +1,18 @@
 import { PayButton } from "@/components/PayButton";
 import { PricingGrid } from "@/components/PricingGrid";
-import { formatPrice, priceLabels, PRICES } from "@/lib/payments";
+import { chargeFor, formatPrice, priceLabels, reconcilePending } from "@/lib/payments";
 import { getSession } from "@/lib/session";
 import { getDict } from "@/lib/i18n/server";
 
 export default async function PremiumPage({ searchParams }: { searchParams: Promise<{ payment?: string }> }) {
-  const { plan, profile } = await getSession();
-  const { payment } = await searchParams;
+  const { payment: fromUrl } = await searchParams;
+  // paiement SasPay terminé sans retour sur le site (page de reçu fermée) : on le rattrape ici
+  const first = await getSession();
+  const reconciled = await reconcilePending(first.user.id).catch(() => null);
+  const { plan, profile } = reconciled === "active" ? await getSession() : first;
+  const payment = reconciled === "active" ? "active" : fromUrl ?? (reconciled === "pending" ? "pending" : undefined);
   const { t, locale } = await getDict();
-  const money = (n: number) => formatPrice(n, locale);
+  const money = (p: "monthly" | "annual") => { const c = chargeFor(p); return formatPrice(c.minor, locale, c.currency); };
   const isPremium = plan !== "free";
   const banners: Record<string, { text: string; cls: string }> = {
     active: { text: t.prem.paidOk, cls: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
@@ -36,9 +40,9 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
           t={t} locale={locale} prices={priceLabels(locale)} current={plan}
           action={(p) =>
             p === "free" ? null : p === "premium" ? (
-              <PayButton period="monthly" label={isPremium ? t.prem.extendMonthly : `${t.prem.payMonthly} — ${money(PRICES.monthly)}`} />
+              <PayButton period="monthly" label={isPremium ? t.prem.extendMonthly : `${t.prem.payMonthly} — ${money("monthly")}`} />
             ) : (
-              <PayButton period="annual" light label={isPremium ? t.prem.extendAnnual : `${t.prem.payAnnual} — ${money(PRICES.annual)}`} />
+              <PayButton period="annual" light label={isPremium ? t.prem.extendAnnual : `${t.prem.payAnnual} — ${money("annual")}`} />
             )
           }
         />

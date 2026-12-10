@@ -31,6 +31,7 @@ Limites par offre : `src/lib/plans.ts` (gratuit : 20 générations/mois, PDF 5 M
 | **IA — au choix** : Google Gemini (aistudio.google.com, clé gratuite sans carte bancaire) **ou** Anthropic Claude (console.anthropic.com, payant) | Résumés, quiz, flashcards, tuteur, OCR | `GEMINI_API_KEY` **ou** `ANTHROPIC_API_KEY` (**secrète**). Si `GEMINI_API_KEY` est définie, Gemini est utilisé. |
 | **Vercel** (vercel.com) — ou tout hébergeur Node | Hébergement + cron | `CRON_SECRET` |
 | SMTP (ex. Resend, Brevo) — recommandé | E-mails de confirmation fiables (le SMTP intégré de Supabase est limité à quelques e-mails/heure) | dans Supabase → Auth → SMTP |
+| **SasPay** (saspay.me) — prestataire utilisé si `SASPAY_API_KEY` est définie | Paiement Premium par Mobile Money, facturé en RWF (affichage en €) | `SASPAY_API_KEY` (`sk_live_…`, **secrète** ; `sk_test_…` = bac à sable), `SASPAY_WEBHOOK_SECRET` (**secrète**) ; prix : `PRICE_MONTHLY_RWF` (5300), `PRICE_ANNUAL_RWF` (53000). Webhook à déclarer : `https://<site>/api/billing/saspay` |
 | **Flutterwave** (flutterwave.com) | Paiement Premium en EUR par carte (page de paiement hébergée ; `PAYMENT_CURRENCY=RWF` active aussi MTN Mobile Money) | `FLW_SECRET_KEY`, `FLW_WEBHOOK_HASH` (**secrètes**) ; `PAYMENT_CURRENCY` (EUR), prix en centimes : `PRICE_MONTHLY_MINOR` (330 = 3,30 €), `PRICE_ANNUAL_MINOR` (3300 = 33 €) |
 
 Les clés secrètes ne sont lues que côté serveur ; aucune n'est préfixée `NEXT_PUBLIC_`.
@@ -57,6 +58,7 @@ npm run build && AI_MOCK=1 npx next start -p 3100 &
 node tests/e2e/flow.cjs                 # parcours complet dans Chromium (vue Pixel 7)
 node tests/e2e/quota.cjs                # quota atteint, cours trop long
 node tests/e2e/payment.cjs              # paiements contre un faux Flutterwave local (voir l'en-tête du fichier)
+node tests/e2e/saspay.cjs               # paiements contre un faux SasPay local (serveur sur le port 3101, voir l'en-tête)
 node tests/e2e/audio.cjs                # lecture audio (synthèse vocale simulée), taille du texte
 node tests/e2e/reset.cjs                # bouton œil, mot de passe oublié via e-mail (Mailpit), nouveau mot de passe
 ```
