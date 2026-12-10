@@ -63,3 +63,15 @@ describe("offres", () => {
     expect(effectivePlan("admin", null)).toBe("free");
   });
 });
+
+describe("choix automatique du modèle Gemini", async () => {
+  const { pickFlashModel } = await import("@/lib/ai/gemini");
+  it("prend le flash stable le plus récent", () => {
+    expect(pickFlashModel(["models/gemini-2.0-flash", "models/gemini-2.5-flash", "models/gemini-2.5-flash-lite", "models/gemini-2.5-pro", "models/gemini-3-flash-preview"])).toBe("gemini-2.5-flash");
+    expect(pickFlashModel(["models/gemini-2.5-flash", "models/gemini-3-flash"])).toBe("gemini-3-flash");
+  });
+  it("à défaut, un flash en préversion, jamais lite/image/tts", () => {
+    expect(pickFlashModel(["models/gemini-3-flash-preview", "models/gemini-3-flash-image", "models/gemini-3-flash-lite"])).toBe("gemini-3-flash-preview");
+    expect(pickFlashModel(["models/gemini-2.5-pro", "models/embedding-001"])).toBeNull();
+  });
+});

@@ -13,7 +13,7 @@ const DAY = 86400e3;
 // ---- Faux Flutterwave ----
 const created = new Map(); // tx_ref -> requête /payments
 const txs = new Map();     // id -> transaction
-let nextId = 1000, outcome = "success";
+let nextId = Date.now() % 1e12, outcome = "success"; // identifiants uniques entre deux lancements
 const mock = http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
   const send = (code, obj) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(obj)); };
@@ -68,8 +68,9 @@ const daysLeft = (p) => (new Date(p.plan_expires_at).getTime() - Date.now()) / D
 
   console.log("Page Premium");
   await page.goto(BASE + "/premium");
-  const monthly = page.getByRole("button", { name: /Payer 1 mois/ });
-  const annual = page.getByRole("button", { name: /Payer 1 an/ });
+  const monthly = page.getByTestId("offer-monthly").getByRole("button");
+  const annual = page.getByTestId("offer-annual").getByRole("button");
+  assert(await seen(page.getByRole("heading", { name: "Premium Mensuel" })) && await seen(page.getByRole("heading", { name: "Premium Annuel" })), "offres mensuelle et annuelle séparées");
   assert(/6\D?000 RWF/.test(await monthly.innerText()), "bouton mensuel 6 000 RWF");
   assert(/60\D?000 RWF/.test(await annual.innerText()), "bouton annuel 60 000 RWF");
   await page.screenshot({ path: `${SHOTS}/30-premium.png`, fullPage: true });
@@ -83,9 +84,9 @@ const daysLeft = (p) => (new Date(p.plan_expires_at).getTime() - Date.now()) / D
   console.log("Paiement annulé / échoué / montant insuffisant");
   outcome = "cancel"; await monthly.click(); await page.waitForURL("**/premium?payment=canceled");
   assert(await seen(page.getByText("Paiement annulé.")), "annulation affichée");
-  outcome = "failed"; await monthly.click(); await page.waitForURL("**/premium?payment=failed");
+  outcome = "failed"; await page.goto(BASE + "/premium"); await monthly.click(); await page.waitForURL("**/premium?payment=failed");
   assert(await seen(page.getByText("Le paiement n'a pas abouti")), "échec affiché");
-  outcome = "underpaid"; await monthly.click(); await page.waitForURL("**/premium?payment=failed");
+  outcome = "underpaid"; await page.goto(BASE + "/premium"); await monthly.click(); await page.waitForURL("**/premium?payment=failed");
   const underpaidId = nextId - 1;
   assert((await profile(email)).plan === "free", "100 RWF payés au lieu de 6000 → reste Gratuit");
 
@@ -113,7 +114,7 @@ const daysLeft = (p) => (new Date(p.plan_expires_at).getTime() - Date.now()) / D
 
   console.log("Renouvellement annuel : la durée s'ajoute");
   await page.goto(BASE + "/premium");
-  assert(await seen(page.getByText("Prolonger Premium")), "bouton prolonger pour un Premium");
+  assert(await seen(page.getByRole("button", { name: "Prolonger d'1 an" })), "bouton prolonger pour un Premium");
   await annual.click(); await page.waitForURL("**/premium?payment=active");
   assert(Math.abs(daysLeft(await profile(email)) - 395) < 0.1, "30 + 365 = 395 jours");
 
