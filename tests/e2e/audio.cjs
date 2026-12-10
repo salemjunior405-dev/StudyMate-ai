@@ -2,6 +2,7 @@
 // on vérifie CE QUI serait lu, dans quelle langue, et les commandes pause / reprise / vitesse / arrêt.
 // Usage : BASE=http://localhost:3100 node tests/e2e/audio.cjs   (serveur lancé avec AI_MOCK=1)
 const { chromium, devices } = require("playwright");
+// Voix naturelle : /api/tts (mode test : bip MP3). Voix du téléphone : remplacée par un enregistreur.
 const path = require("path");
 const fs = require("fs");
 const BASE = process.env.BASE || "http://localhost:3100";
@@ -54,54 +55,61 @@ const fakeSpeech = () => {
   await page.waitForURL(/\/courses\/[0-9a-f-]{36}$/);
   const courseUrl = page.url();
 
-  console.log("Écouter le résumé");
+  console.log("Voix naturelle (serveur) sur le résumé");
+  const ttsCalls = [];
+  page.on("request", (r) => { if (r.url().endsWith("/api/tts")) ttsCalls.push(JSON.parse(r.postData() || "{}")); });
   await page.goto(courseUrl + "/summary");
   await page.getByRole("button", { name: "Générer" }).click();
   await page.getByTestId("summary").waitFor();
-  const listen = page.getByRole("button", { name: "Écouter" });
-  await listen.click();
-  assert(await seen(page.getByRole("button", { name: "Pause" })), "bouton passe en Pause pendant la lecture");
-  const spoken = await page.evaluate(() => window.__spoken);
+  await page.getByRole("button", { name: "Écouter" }).click();
+  assert(await seen(page.getByRole("button", { name: "Pause" })), "lecture lancée (bouton Pause)");
   const title = await page.getByTestId("summary").locator("h2").first().innerText();
-  assert(spoken.length >= 1 && spoken[0].text.includes(title), "la lecture commence par le titre du résumé");
-  assert(spoken.every((u) => u.lang === "fr-FR"), "voix française quand le site est en français");
-  assert(spoken.every((u) => u.text.length <= 220), "texte découpé en morceaux courts");
+  assert(ttsCalls.length >= 1 && ttsCalls[0].text.includes(title) && ttsCalls[0].locale === "fr", "voix naturelle demandée au serveur, en français, en commençant par le titre");
+  assert(ttsCalls.every((c) => c.text.length <= 600), "passages de 600 caractères maximum");
   await page.getByRole("button", { name: "Pause" }).click();
-  assert(await page.evaluate(() => window.__state) === "paused" && await seen(page.getByRole("button", { name: "Reprendre" })), "pause puis bouton Reprendre");
+  assert(await seen(page.getByRole("button", { name: "Reprendre" })), "pause → Reprendre");
   await page.getByRole("button", { name: "Reprendre" }).click();
   await page.getByRole("button", { name: "Vitesse de lecture" }).click();
-  await page.waitForTimeout(200);
-  const last = (await page.evaluate(() => window.__spoken)).pop();
-  assert(last.rate === 1.25, "vitesse 1,25×");
+  assert(await seen(page.getByRole("button", { name: "Vitesse de lecture" }).filter({ hasText: "1.25×" })), "vitesse 1,25×");
   await page.screenshot({ path: `${SHOTS}/40-audio-resume.png` });
-  await page.getByRole("button", { name: "Arrêter la lecture" }).click();
-  assert(await seen(page.getByRole("button", { name: "Écouter" })), "arrêt → retour à Écouter");
+  await page.getByRole("button", { name: "Écouter" }).waitFor({ timeout: 60000 });
+  const spokenNatural = await page.evaluate(() => window.__spoken.length);
+  assert(spokenNatural === 0, `lecture complète en voix naturelle, sans voix du téléphone (${ttsCalls.length} passages)`);
+
+  console.log("Secours : quota de voix atteint → voix du téléphone");
+  await page.route("**/api/tts", (r) => r.fulfill({ status: 429, contentType: "application/json", body: JSON.stringify({ error: "voiceQuota" }) }));
   await page.evaluate(() => { window.__spoken = []; });
-  await listen.click();
-  await page.waitForFunction(() => window.__state === "idle" && window.__spoken.length > 3, null, { timeout: 30000 });
-  const all = (await page.evaluate(() => window.__spoken)).map((u) => u.text).join(" ");
-  assert(all.includes("Points clés") || all.includes("Notions essentielles"), "le résumé entier est lu jusqu'au bout");
-  assert(await seen(page.getByRole("button", { name: "Écouter" })), "fin de lecture → retour à Écouter");
+  await page.getByRole("button", { name: "Écouter" }).click();
+  assert(await seen(page.getByText("Quota de voix naturelle du mois atteint")), "message clair affiché");
+  await page.waitForFunction(() => window.__spoken.length > 0);
+  const sp = await page.evaluate(() => window.__spoken);
+  assert(sp[0].text.includes(title) && sp[0].lang === "fr-FR" && sp.every((u) => u.text.length <= 220), "la lecture continue avec la voix du téléphone, sans rien perdre");
+  await page.getByRole("button", { name: "Arrêter la lecture" }).click();
+  assert(await seen(page.getByRole("button", { name: "Écouter" })), "arrêt → Écouter");
+  await page.unroute("**/api/tts");
 
   console.log("Écouter une flashcard");
   await page.goto(courseUrl + "/flashcards");
   await page.getByRole("button", { name: "Générer" }).click();
   await page.getByTestId("flashcard").waitFor();
-  await page.evaluate(() => { window.__spoken = []; });
+  ttsCalls.length = 0;
   await page.getByRole("button", { name: "Écouter" }).click();
   const front = await page.getByTestId("flashcard").locator("p").first().innerText();
-  await page.waitForTimeout(200);
-  assert((await page.evaluate(() => window.__spoken))[0].text.includes(front.slice(0, 20)), "lit le recto de la carte");
+  await page.waitForTimeout(500);
+  assert(ttsCalls[0]?.text.includes(front.slice(0, 20)), "lit le recto de la carte");
   assert(!(await page.getByTestId("flashcard").evaluate((el) => el.querySelector(".flipped"))), "le bouton audio ne retourne pas la carte");
+  await page.getByRole("button", { name: "Arrêter la lecture" }).click().catch(() => undefined);
 
   console.log("Anglais");
   await page.getByRole("button", { name: "English" }).click();
   await page.getByRole("button", { name: "Listen" }).waitFor();
-  await page.evaluate(() => { window.__spoken = []; });
+  ttsCalls.length = 0;
   await page.getByRole("button", { name: "Listen" }).click();
-  await page.waitForTimeout(200);
-  assert((await page.evaluate(() => window.__spoken))[0].lang === "en-US", "voix anglaise quand le site est en anglais");
+  await page.waitForTimeout(500);
+  assert(ttsCalls[0]?.locale === "en", "voix anglaise quand le site est en anglais");
+  await page.getByRole("button", { name: "Stop reading" }).click().catch(() => undefined);
   await page.getByRole("button", { name: "Français" }).click();
+  await page.getByRole("button", { name: "Écouter" }).waitFor();
 
   console.log("Écouter le tuteur");
   await page.goto(courseUrl + "/tutor");

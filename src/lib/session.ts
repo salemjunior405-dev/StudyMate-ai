@@ -17,6 +17,14 @@ export async function monthlyUsage(supabase: Awaited<ReturnType<typeof createCli
   const start = new Date();
   start.setUTCDate(1);
   start.setUTCHours(0, 0, 0, 0);
-  const { count } = await supabase.from("ai_usage").select("id", { count: "exact", head: true }).gte("created_at", start.toISOString());
+  const { count } = await supabase.from("ai_usage").select("id", { count: "exact", head: true }).gte("created_at", start.toISOString()).neq("kind", "tts");
+  return count ?? 0;
+}
+
+export async function monthlyVoiceUsage(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const start = new Date();
+  start.setUTCDate(1);
+  start.setUTCHours(0, 0, 0, 0);
+  const { count } = await supabase.from("ai_usage").select("id", { count: "exact", head: true }).gte("created_at", start.toISOString()).eq("kind", "tts");
   return count ?? 0;
 }

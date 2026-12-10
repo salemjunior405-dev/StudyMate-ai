@@ -11,9 +11,15 @@ const assert = (c, m) => { if (!c) throw new Error("ÉCHEC : " + m); console.log
   await p.click("button[type=submit]"); await p.waitForURL("**/dashboard");
   const r = await p.request.post(BASE + "/api/courses", { data: { title: "T", text: "La photosynthèse est un processus biologique essentiel des plantes vertes. ".repeat(3) } });
   const { id } = await r.json();
-  const tooLong = await p.request.post(BASE + "/api/courses", { data: { title: "T", text: "a ".repeat(40000) } });
+  const tooLong = await p.request.post(BASE + "/api/courses", { data: { title: "T", text: "a ".repeat(60000) } });
   assert(tooLong.status() === 413, "cours au-delà de la limite de l'offre gratuite refusé (413)");
-  execSync(`psql ${DB} -qc "insert into ai_usage (user_id, kind) select id, 'summary' from auth.users, generate_series(1,20) where email='${email}'"`);
+  // La voix naturelle a son propre compteur : 30 lectures (quota gratuit) n'empêchent pas de générer.
+  execSync(`psql ${DB} -qc "insert into ai_usage (user_id, kind) select id, 'tts' from auth.users, generate_series(1,30) where email='${email}'"`);
+  const v = await p.request.post(BASE + "/api/tts", { data: { text: "Bonjour", locale: "fr" } });
+  assert(v.status() === 429 && (await v.json()).error === "voiceQuota", "quota de voix naturelle atteint → 429 voiceQuota");
+  const ok = await p.request.post(BASE + "/api/ai/summary", { data: { courseId: id, level: "licence" } });
+  assert(ok.status() === 200, "les lectures audio ne consomment pas les générations IA");
+  execSync(`psql ${DB} -qc "insert into ai_usage (user_id, kind) select id, 'summary' from auth.users, generate_series(1,199) where email='${email}'"`);
   const q = await p.request.post(BASE + "/api/ai/quiz", { data: { courseId: id } });
   assert(q.status() === 429, "génération refusée quand le quota mensuel est atteint (429)");
   await p.goto(`${BASE}/courses/${id}/summary`);

@@ -68,8 +68,8 @@ const daysLeft = (p) => (new Date(p.plan_expires_at).getTime() - Date.now()) / D
 
   console.log("Page Premium");
   await page.goto(BASE + "/premium");
-  const monthly = page.getByTestId("offer-monthly").getByRole("button");
-  const annual = page.getByTestId("offer-annual").getByRole("button");
+  const monthly = page.getByTestId("offer-premium").getByRole("button");
+  const annual = page.getByTestId("offer-premium_annual").getByRole("button");
   assert(await seen(page.getByRole("heading", { name: "Premium Mensuel" })) && await seen(page.getByRole("heading", { name: "Premium Annuel" })), "offres mensuelle et annuelle séparées");
   assert(/6\D?000 RWF/.test(await monthly.innerText()), "bouton mensuel 6 000 RWF");
   assert(/60\D?000 RWF/.test(await annual.innerText()), "bouton annuel 60 000 RWF");
@@ -116,7 +116,9 @@ const daysLeft = (p) => (new Date(p.plan_expires_at).getTime() - Date.now()) / D
   await page.goto(BASE + "/premium");
   assert(await seen(page.getByRole("button", { name: "Prolonger d'1 an" })), "bouton prolonger pour un Premium");
   await annual.click(); await page.waitForURL("**/premium?payment=active");
-  assert(Math.abs(daysLeft(await profile(email)) - 395) < 0.1, "30 + 365 = 395 jours");
+  p = await profile(email);
+  assert(Math.abs(daysLeft(p) - 395) < 0.1, "30 + 365 = 395 jours");
+  assert(p.plan === "premium_annual", "achat annuel → niveau Premium Annuel (avantages supérieurs)");
 
   console.log("Webhook (paiement confirmé sans retour navigateur)");
   const r2 = await page.request.post(BASE + "/api/billing/checkout", { data: { period: "monthly" } });
@@ -126,7 +128,9 @@ const daysLeft = (p) => (new Date(p.plan_expires_at).getTime() - Date.now()) / D
   assert((await hook("mauvais")).status === 401, "webhook sans le bon secret → 401");
   assert(Math.abs(daysLeft(await profile(email)) - 395) < 0.1, "rien activé par le faux webhook");
   assert((await hook("test-hash")).status === 200, "webhook authentique accepté");
-  assert(Math.abs(daysLeft(await profile(email)) - 425) < 0.1, "webhook → +30 jours (425)");
+  p = await profile(email);
+  assert(Math.abs(daysLeft(p) - 425) < 0.1, "webhook → +30 jours (425)");
+  assert(p.plan === "premium_annual", "un mois ajouté pendant un Annuel garde le niveau Annuel");
   assert((await hook("test-hash")).status === 200 && Math.abs(daysLeft(await profile(email)) - 425) < 0.1, "webhook reçu deux fois → compté une fois");
 
   console.log("Un étudiant ne peut pas s'activer lui-même");

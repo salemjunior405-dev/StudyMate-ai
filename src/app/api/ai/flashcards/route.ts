@@ -1,3 +1,4 @@
+import { PLAN_LIMITS } from "@/lib/plans";
 import { NextResponse } from "next/server";
 import { runGeneration } from "@/lib/generation";
 import { generateStructured } from "@/lib/ai/claude";
@@ -11,7 +12,7 @@ export const maxDuration = 300;
 
 export function POST(req: Request) {
   return runGeneration(req, "flashcards", async (ctx, course) => {
-    const count = ctx.plan === "premium" ? 40 : 15;
+    const count = PLAN_LIMITS[ctx.plan].flashcardsPerDeck;
     const out = await generateStructured({
       schema: FlashcardsApi,
       system: genSystem(ctx.locale),

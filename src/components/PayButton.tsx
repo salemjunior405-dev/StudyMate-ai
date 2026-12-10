@@ -4,7 +4,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { ApiError, ErrorBox, postJson, useErr } from "@/components/ui";
 
 /** Bouton de paiement d'UNE offre. Le montant facturé est fixé côté serveur à partir de la période. */
-export function PayButton({ period, label, primary }: { period: "monthly" | "annual"; label: string; primary?: boolean }) {
+export function PayButton({ period, label, light }: { period: "monthly" | "annual"; label: string; light?: boolean }) {
   const { t } = useI18n();
   const toMsg = useErr();
   const [busy, setBusy] = useState(false);
@@ -24,8 +24,8 @@ export function PayButton({ period, label, primary }: { period: "monthly" | "ann
   }
 
   return (
-    <div className="mt-5 space-y-2">
-      <button className={`${primary ? "btn-primary" : "btn-secondary"} w-full`} disabled={busy} onClick={pay}>
+    <div className="space-y-2">
+      <button className={`${light ? "btn bg-white text-brand-800 hover:bg-brand-50" : "btn-primary"} w-full`} disabled={busy} onClick={pay}>
         {busy ? t.prem.redirecting : label}
       </button>
       <ErrorBox message={err} />

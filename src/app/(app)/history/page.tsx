@@ -13,11 +13,13 @@ export default async function HistoryPage() {
   const { data: courses } = await q;
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">{t.hist.title}</h1>
-      {plan === "free" && <p className="text-sm text-slate-500">{t.hist.limited}</p>}
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-extrabold tracking-tight">{t.hist.title}</h1>
+        {plan === "free" && <p className="mt-1 text-slate-500">{t.hist.limited}</p>}
+      </div>
       {!courses?.length && <p className="card text-slate-600">{t.hist.empty}</p>}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2">
         {courses?.map((c) => {
           const sums = (c.summaries as unknown as { count: number }[])[0]?.count ?? 0;
           const cards = (c.flashcards as unknown as { count: number }[])[0]?.count ?? 0;
@@ -29,11 +31,11 @@ export default async function HistoryPage() {
               c={c}
               locale={locale}
               extra={
-                <p className="mt-2 flex flex-wrap gap-x-3 text-xs text-brand-700">
-                  <span>{sums} {t.hist.summaries}</span>
-                  <span>{quizzes.length} {t.hist.quizzes}</span>
-                  <span>{cards} {t.hist.cards}</span>
-                  {best !== null && <span className="font-semibold">{t.hist.best} : {best} %</span>}
+                <p className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">{sums} {t.hist.summaries}</span>
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">{quizzes.length} {t.hist.quizzes}</span>
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">{cards} {t.hist.cards}</span>
+                  {best !== null && <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-700">{t.hist.best} : {best} %</span>}
                 </p>
               }
             />

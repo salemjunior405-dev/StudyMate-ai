@@ -57,15 +57,15 @@ export function ImportForm({ userId, maxBytes, maxChars }: { userId: string; max
   }
 
   const tabBtn = (k: "text" | "pdf", label: string, Icon: typeof Type) => (
-    <button type="button" onClick={() => setTab(k)} className={`btn flex-1 ${tab === k ? "bg-white text-brand-700 shadow-sm" : "text-slate-600"}`} aria-pressed={tab === k}>
+    <button type="button" onClick={() => setTab(k)} className={`btn flex-1 ${tab === k ? "bg-brand-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50"}`} aria-pressed={tab === k}>
       <Icon className="h-4 w-4" aria-hidden /> {label}
     </button>
   );
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-2xl space-y-5">
-      <h1 className="text-2xl font-bold">{t.imp.title}</h1>
-      <div className="flex gap-1 rounded-2xl bg-slate-100 p-1">
+      <h1 className="text-3xl font-extrabold tracking-tight">{t.imp.title}</h1>
+      <div className="flex gap-1 rounded-2xl bg-white p-1.5 shadow-soft ring-1 ring-slate-200">
         {tabBtn("text", t.imp.tabText, Type)}
         {tabBtn("pdf", t.imp.tabPdf, FileUp)}
       </div>

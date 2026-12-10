@@ -92,7 +92,7 @@ async function waitMail(to, subjectPart) {
   await q.fill("#password", "nouveau-mdp-456");
   await q.click("button[type=submit]");
   await q.waitForURL("**/dashboard");
-  assert(await seen(q.getByText("Bonjour, Koffi Mensah")), "nouveau mot de passe accepté");
+  assert(await seen(q.getByText("Bonjour, Koffi")), "nouveau mot de passe accepté");
 
   assert(errors.length === 0, "aucune erreur JavaScript : " + errors.join(" | "));
   await browser.close();

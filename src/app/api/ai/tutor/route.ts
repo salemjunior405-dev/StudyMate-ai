@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiError, isUuid, loadCourse, requireUser } from "@/lib/api";
-import { PLAN_LIMITS } from "@/lib/plans";
+import { isPremium, PLAN_LIMITS } from "@/lib/plans";
 import { consumeCredit, refundCredit } from "@/lib/quota";
 import { streamTutor } from "@/lib/ai/claude";
 import { tutorSystem } from "@/lib/ai/prompts";
@@ -34,11 +34,11 @@ export async function POST(req: Request) {
   if (!usageId) return apiError("quota", 429);
 
   const stream = streamTutor({
-    system: tutorSystem(ctx.locale, ctx.plan === "premium"),
+    system: tutorSystem(ctx.locale, isPremium(ctx.plan)),
     course: course.content,
     history,
     question,
-    effort: ctx.plan === "premium" ? "medium" : "low",
+    effort: isPremium(ctx.plan) ? "medium" : "low",
     onDone: async (answer) => {
       await ctx.supabase.from("tutor_messages").insert([
         { course_id: course.id, user_id: ctx.userId, role: "user", content: question },

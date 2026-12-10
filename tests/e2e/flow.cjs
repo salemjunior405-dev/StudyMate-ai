@@ -17,7 +17,7 @@ const assert = (c, m) => { if (!c) throw new Error("ÉCHEC : " + m); console.log
 
   console.log("Accueil + protection des pages");
   await page.goto(BASE + "/");
-  assert(await page.getByText("Étudie intelligemment, réussis brillamment.").isVisible(), "slogan affiché");
+  assert(await page.getByRole("heading", { level: 1, name: "Étudie intelligemment, réussis brillamment." }).isVisible(), "slogan affiché");
   await shot("01-accueil");
   await page.goto(BASE + "/dashboard");
   assert(page.url().includes("/login"), "tableau de bord protégé → redirection connexion");
@@ -33,7 +33,7 @@ const assert = (c, m) => { if (!c) throw new Error("ÉCHEC : " + m); console.log
   await page.fill("#password", "motdepasse-123");
   await page.click("button[type=submit]");
   await page.waitForURL("**/dashboard");
-  assert(await page.getByText("Bonjour, Awa Diallo").isVisible(), "tableau de bord personnel");
+  assert(await page.getByText("Bonjour, Awa").isVisible(), "tableau de bord personnel");
   await shot("02-dashboard");
 
   console.log("Import texte");
@@ -145,9 +145,9 @@ const assert = (c, m) => { if (!c) throw new Error("ÉCHEC : " + m); console.log
   await page.getByText("Profile & settings").waitFor();
   assert(await page.getByText("Profile & settings").isVisible(), "interface passée en anglais");
   await page.goto(BASE + "/dashboard");
-  assert(await page.getByText("Study smart, succeed brilliantly.").isVisible(), "slogan en anglais");
+  assert(await page.getByText("What do you want to study today?").isVisible(), "tableau de bord en anglais");
   const usage = await page.getByTestId("usage").innerText();
-  assert(usage.trim() === "5 / 20", `compteur de générations (${usage})`);
+  assert(usage.trim() === "5 / 200", `compteur de générations (${usage})`);
 
   console.log("Accès aux données d'un autre étudiant");
   const other = await browser.newContext();

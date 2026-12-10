@@ -33,12 +33,17 @@ export function pickFlashModel(names: string[]): string | null {
   return rankModels(names)[0] ?? null;
 }
 
-let listed: { at: number; models: Promise<string[]> } | null = null;
-async function candidates(): Promise<string[]> {
-  if (process.env.GEMINI_MODEL) return process.env.GEMINI_MODEL.split(",").map((m) => m.trim()).filter(Boolean);
+export function rankTtsModels(names: string[]): string[] {
+  const ids = [...new Set(names.map((n) => n.replace(/^models\//, "")))].filter((id) => /^gemini-[\d.]+-.*tts/.test(id));
+  // flash avant pro (quota gratuit plus large), versions récentes d'abord
+  return ids.sort((a, b) => Number(b.includes("flash")) - Number(a.includes("flash")) || byVersion(a, b)).slice(0, 4);
+}
+
+let listed: { at: number; names: Promise<string[]> } | null = null;
+async function modelNames(): Promise<string[]> {
   if (!listed || Date.now() - listed.at > 6 * 3600e3) {
-    const models = (async () => {
-      const names: string[] = [];
+    const names = (async () => {
+      const out: string[] = [];
       let page = "";
       for (let i = 0; i < 5; i++) {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000${page ? `&pageToken=${page}` : ""}`, {
@@ -47,18 +52,23 @@ async function candidates(): Promise<string[]> {
         });
         if (!res.ok) throw new AIError(res.status === 429 ? "rate_limited" : "unavailable", `list models ${res.status}`);
         const j = (await res.json()) as { models?: { name: string; supportedGenerationMethods?: string[] }[]; nextPageToken?: string };
-        for (const m of j.models ?? []) if (m.supportedGenerationMethods?.includes("generateContent")) names.push(m.name);
+        for (const m of j.models ?? []) if (m.supportedGenerationMethods?.includes("generateContent")) out.push(m.name);
         if (!j.nextPageToken) break;
         page = j.nextPageToken;
       }
-      const ranked = rankModels(names);
-      if (!ranked.length) throw new AIError("unavailable", "no flash model available");
-      console.info("[gemini] modèles candidats :", ranked.join(", "));
-      return ranked;
+      return out;
     })();
-    listed = { at: Date.now(), models: models.catch((e) => { listed = null; throw e; }) };
+    listed = { at: Date.now(), names: names.catch((e) => { listed = null; throw e; }) };
   }
-  return listed.models;
+  return listed.names;
+}
+
+async function candidates(kind: "text" | "tts"): Promise<string[]> {
+  const forced = kind === "tts" ? process.env.GEMINI_TTS_MODEL : process.env.GEMINI_MODEL;
+  if (forced) return forced.split(",").map((m) => m.trim()).filter(Boolean);
+  const ranked = (kind === "tts" ? rankTtsModels : rankModels)(await modelNames());
+  if (!ranked.length) throw new AIError("unavailable", `no ${kind} model available`);
+  return ranked;
 }
 
 /** Modèles momentanément écartés (saturés ou quota atteint) jusqu'à l'instant indiqué. */
@@ -68,12 +78,12 @@ const BUDGET_MS = 50_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Exécute `run` sur le premier modèle disponible ; bascule et réessaie tout seul en cas de saturation. */
-export async function withModels<T>(run: (model: string) => Promise<T>): Promise<T> {
-  const deadline = Date.now() + BUDGET_MS;
+export async function withModels<T>(run: (model: string) => Promise<T>, kind: "text" | "tts" = "text", budgetMs = BUDGET_MS): Promise<T> {
+  const deadline = Date.now() + budgetMs;
   let lastErr: unknown;
   let wait = 1500;
   while (Date.now() < deadline) {
-    const all = await candidates();
+    const all = await candidates(kind);
     const now = Date.now();
     const ready = all.filter((m) => (coolUntil.get(m) ?? 0) <= now);
     if (!ready.length) {

@@ -110,7 +110,7 @@ export function TutorChat({ courseId, plan, initial }: { courseId: string; plan:
         <button className="btn-primary" disabled={busy || !input.trim()} aria-label={t.tutor.send}><Send className="h-4 w-4" aria-hidden /></button>
       </form>
       <div className="flex items-center justify-between text-xs text-slate-500">
-        {plan !== "premium" ? <span>{t.tutor.premiumNote}</span> : <span />}
+        {plan === "free" ? <span>{t.tutor.premiumNote}</span> : <span />}
         {msgs.length > 0 && <button className="inline-flex items-center gap-1 hover:text-red-600" onClick={clear}><Trash2 className="h-3.5 w-3.5" aria-hidden /> {t.tutor.clear}</button>}
       </div>
     </div>

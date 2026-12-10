@@ -1,13 +1,19 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 
 @theme {
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-200: #bfdbfe;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
-  --color-brand-900: #1e3a8a;
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dce7fe;
+  --color-brand-200: #bfd3fe;
+  --color-brand-300: #93b4fd;
+  --color-brand-400: #6090fa;
+  --color-brand-500: #3b6ef5;
+  --color-brand-600: #2552e6;
+  --color-brand-700: #1d41c9;
+  --color-brand-800: #1e37a3;
+  --color-brand-900: #1b2f7a;
+  --color-ink: #0b1533;
+  --color-canvas: #f5f7fb;
   /* Texte plus grand pour la lecture sur téléphone (tailles Tailwind relevées d'un cran). */
   --text-xs: 0.875rem;
   --text-xs--line-height: 1.35rem;
@@ -19,18 +25,23 @@
   --text-lg--line-height: 1.85rem;
   --text-xl: 1.375rem;
   --text-xl--line-height: 1.9rem;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --shadow-soft: 0 1px 2px rgb(11 21 51 / 0.04), 0 4px 16px -4px rgb(11 21 51 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(11 21 51 / 0.04), 0 12px 32px -8px rgb(37 82 230 / 0.25);
 }
 
 html { -webkit-tap-highlight-color: transparent; }
-body { @apply bg-slate-50 text-base text-slate-900 antialiased; }
+body { @apply bg-canvas text-base text-ink antialiased; font-feature-settings: "cv11", "ss01"; }
+h1, h2, h3 { letter-spacing: -0.015em; }
 
 @utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 min-h-12; }
-@utility btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700 shadow-sm; }
-@utility btn-secondary { @apply btn bg-white text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50; }
+@utility btn-primary { @apply btn bg-brand-600 text-white shadow-lift hover:bg-brand-700 active:scale-[0.98]; }
+@utility btn-secondary { @apply btn bg-white text-brand-700 ring-1 ring-slate-200 shadow-soft hover:bg-brand-50 hover:ring-brand-200; }
 @utility btn-ghost { @apply btn text-slate-600 hover:bg-slate-100; }
-@utility card { @apply rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70; }
-@utility input { @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100; }
+@utility chip-action { @apply inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 transition hover:bg-brand-50 disabled:opacity-50; }
+@utility card { @apply rounded-2xl bg-white p-5 shadow-soft ring-1 ring-slate-200/80; }
+@utility eyebrow { @apply text-xs font-bold uppercase tracking-[0.12em] text-brand-600; }
+@utility input { @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100; }
 @utility label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
 .flip-card { perspective: 1200px; }
 .flip-inner { transition: transform 0.5s; transform-style: preserve-3d; }

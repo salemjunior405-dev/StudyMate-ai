@@ -29,7 +29,7 @@ export function ProfileForm({ email, initial }: { email: string; initial: { full
 
   return (
     <form onSubmit={save} className="mx-auto max-w-lg space-y-5">
-      <h1 className="text-2xl font-bold">{t.prof.title}</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">{t.prof.title}</h1>
       <div className="card space-y-4">
         <div>
           <span className="label">{t.prof.email}</span>
