@@ -12,6 +12,9 @@ Construire (JDK 17+, Gradle 8.13+, Android SDK platform 36) :
     cp app/build/outputs/apk/release/app-release.apk ../public/download/ScolarIA.apk
 
 La clé de signature n'est PAS dans le dépôt. Elle est conservée dans les variables d'environnement
-Vercel `ANDROID_KEYSTORE_B64` et `ANDROID_KEYSTORE_PASS` (sensibles). Toujours signer avec la même clé :
+Vercel `ANDROID_KEYSTORE_B64` (clé encodée en base64) et `ANDROID_KEYSTORE_PASS` (type « encrypted » :
+privées, mais relisibles par le propriétaire du compte ; ne pas les passer en « sensitive », qui les rendrait illisibles).
+Récupérer la clé : Vercel → projet → Settings → Environment Variables, ou `vercel env pull`, puis
+`base64 -d` de ANDROID_KEYSTORE_B64 vers scolaria.keystore. Toujours signer avec la même clé :
 sinon Android refuse la mise à jour, et l'empreinte de `public/.well-known/assetlinks.json` ne correspond plus
 (l'empreinte ne marche plus dans l'appli). Incrémenter `versionCode` à chaque nouvel APK.
