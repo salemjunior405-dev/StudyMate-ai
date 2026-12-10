@@ -64,6 +64,7 @@ async function subStatus(txRef) {
   return s;
 }
 const daysLeft = (p) => (new Date(p.plan_expires_at).getTime() - Date.now()) / DAY;
+const cal = (m) => { const d = new Date(); d.setUTCMonth(d.getUTCMonth() + m); return (d.getTime() - Date.now()) / DAY; };
 const lastSession = () => [...sessions.values()].pop();
 function webhook(body, { secret = SECRET, ts = Math.floor(Date.now() / 1000) } = {}) {
   const raw = JSON.stringify(body);
@@ -138,19 +139,19 @@ function webhook(body, { secret = SECRET, ts = Math.floor(Date.now() / 1000) } =
   await page.goto(BASE + "/premium");
   assert(await seen(page.getByText("Paiement confirmé, merci !")), "en revenant sur Premium, le paiement est retrouvé et confirmé");
   let p = await profile(email);
-  assert(p.plan === "premium" && Math.abs(daysLeft(p) - 30) < 0.1, "Premium actif 30 jours");
+  assert(p.plan === "premium" && Math.abs(daysLeft(p) - cal(1)) < 0.1, "Premium actif 1 mois (même jour le mois suivant)");
   const sub = await subStatus(goodRef);
   assert(sub.provider === "saspay" && sub.amount === 5300 && sub.currency === "RWF", "abonnement enregistré : SasPay, 5 300 RWF");
 
   console.log("Rejeu et détournement");
   await page.goto(`${BASE}/billing/return?ref=${goodRef}`);
-  assert(Math.abs(daysLeft(await profile(email)) - 30) < 0.1, "même paiement rejoué → pas de jours en plus");
+  assert(Math.abs(daysLeft(await profile(email)) - cal(1)) < 0.1, "même paiement rejoué → pas de jours en plus");
   // paiement réussi d'une autre session présenté pour la session de tamperRef
   const tamperSession = [...sessions.values()].find((s) => s.metadata.tx_ref === tamperRef);
   const good = [...payments.values()].find((x) => x.metadata?.tx_ref === goodRef);
   tamperSession.status = "PAID"; tamperSession.transaction_id = good.id; tamperSession.transaction_status = "SUCCESS";
   await page.goto(`${BASE}/billing/return?ref=${tamperRef}`);
-  assert(page.url().includes("payment=failed") && Math.abs(daysLeft(await profile(email)) - 30) < 0.1, "paiement d'une autre session réutilisé → refusé");
+  assert(page.url().includes("payment=failed") && Math.abs(daysLeft(await profile(email)) - cal(1)) < 0.1, "paiement d'une autre session réutilisé → refusé");
 
   console.log("Webhook authentique (annuel)");
   outcome = "noredirect"; await page.goto(BASE + "/premium"); await annual.click(); await page.waitForURL("**/pay/**");
@@ -159,9 +160,9 @@ function webhook(body, { secret = SECRET, ts = Math.floor(Date.now() / 1000) } =
   const w = await webhook(evt);
   assert(w.status === 200 && (await w.json()).result === "active", "webhook signé + vérification SasPay → activé");
   p = await profile(email);
-  assert(p.plan === "premium_annual" && Math.abs(daysLeft(p) - 395) < 0.1, "30 + 365 = 395 jours, niveau Annuel");
+  assert(p.plan === "premium_annual" && Math.abs(daysLeft(p) - cal(13)) < 0.1, "1 mois + 1 an (calendaires), niveau Annuel");
   await webhook(evt);
-  assert(Math.abs(daysLeft(await profile(email)) - 395) < 0.1, "webhook reçu deux fois → compté une fois");
+  assert(Math.abs(daysLeft(await profile(email)) - cal(13)) < 0.1, "webhook reçu deux fois → compté une fois");
   assert((await webhook({ event: "webhook.test", data: {} })).status === 200, "événement de test SasPay accepté (200)");
 
   assert(errors.length === 0, "aucune erreur JavaScript : " + errors.join(" | "));

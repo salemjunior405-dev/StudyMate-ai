@@ -49,6 +49,7 @@ async function profile(email) {
   return p;
 }
 const daysLeft = (p) => (new Date(p.plan_expires_at).getTime() - Date.now()) / DAY;
+const cal = (m) => { const d = new Date(); d.setUTCMonth(d.getUTCMonth() + m); return (d.getTime() - Date.now()) / DAY; };
 
 (async () => {
   await new Promise((r) => mock.listen(3200, "127.0.0.1", r));
@@ -99,25 +100,25 @@ const daysLeft = (p) => (new Date(p.plan_expires_at).getTime() - Date.now()) / D
   await page.waitForURL("**/premium?payment=active");
   assert(await seen(page.getByText("Paiement confirmé, merci !")), "confirmation affichée");
   let p = await profile(email);
-  assert(p.plan === "premium" && Math.abs(daysLeft(p) - 30) < 0.1, "Premium actif 30 jours");
+  assert(p.plan === "premium" && Math.abs(daysLeft(p) - cal(1)) < 0.1, "Premium actif 1 mois (même jour le mois suivant)");
   assert(await seen(page.getByTestId("premium-until")), "date de fin affichée");
   await page.screenshot({ path: `${SHOTS}/31-premium-actif.png`, fullPage: true });
   const goodId = nextId - 1, goodRef = txs.get(goodId).tx_ref;
 
   console.log("Rejeu et détournement");
   await page.goto(`${BASE}/billing/return?status=successful&tx_ref=${goodRef}&transaction_id=${goodId}`);
-  assert(Math.abs(daysLeft(await profile(email)) - 30) < 0.1, "même paiement rejoué → pas de jours en plus");
+  assert(Math.abs(daysLeft(await profile(email)) - cal(1)) < 0.1, "même paiement rejoué → pas de jours en plus");
   await page.goto(`${BASE}/billing/return?status=successful&tx_ref=${tamperRef}&transaction_id=${goodId}`);
   assert(page.url().includes("payment=failed"), "paiement réussi réutilisé avec une autre référence → refusé");
   await page.goto(`${BASE}/billing/return?status=successful&tx_ref=${txs.get(underpaidId).tx_ref}&transaction_id=${underpaidId}`);
-  assert(Math.abs(daysLeft(await profile(email)) - 30) < 0.1, "paiement insuffisant rejoué → toujours refusé");
+  assert(Math.abs(daysLeft(await profile(email)) - cal(1)) < 0.1, "paiement insuffisant rejoué → toujours refusé");
 
   console.log("Renouvellement annuel : la durée s'ajoute");
   await page.goto(BASE + "/premium");
   assert(await seen(page.getByRole("button", { name: "Prolonger d'1 an" })), "bouton prolonger pour un Premium");
   await annual.click(); await page.waitForURL("**/premium?payment=active");
   p = await profile(email);
-  assert(Math.abs(daysLeft(p) - 395) < 0.1, "30 + 365 = 395 jours");
+  assert(Math.abs(daysLeft(p) - cal(13)) < 0.1, "1 mois + 1 an (calendaires)");
   assert(p.plan === "premium_annual", "achat annuel → niveau Premium Annuel (avantages supérieurs)");
 
   console.log("Webhook (paiement confirmé sans retour navigateur)");
@@ -126,12 +127,12 @@ const daysLeft = (p) => (new Date(p.plan_expires_at).getTime() - Date.now()) / D
   const { id } = await fetch(link + "&noredirect=1").then((x) => x.json());
   const hook = (hash) => fetch(BASE + "/api/billing/webhook", { method: "POST", headers: { "Content-Type": "application/json", "verif-hash": hash }, body: JSON.stringify({ event: "charge.completed", data: { id } }) });
   assert((await hook("mauvais")).status === 401, "webhook sans le bon secret → 401");
-  assert(Math.abs(daysLeft(await profile(email)) - 395) < 0.1, "rien activé par le faux webhook");
+  assert(Math.abs(daysLeft(await profile(email)) - cal(13)) < 0.1, "rien activé par le faux webhook");
   assert((await hook("test-hash")).status === 200, "webhook authentique accepté");
   p = await profile(email);
-  assert(Math.abs(daysLeft(p) - 425) < 0.1, "webhook → +30 jours (425)");
+  assert(Math.abs(daysLeft(p) - cal(14)) < 0.1, "webhook → +1 mois");
   assert(p.plan === "premium_annual", "un mois ajouté pendant un Annuel garde le niveau Annuel");
-  assert((await hook("test-hash")).status === 200 && Math.abs(daysLeft(await profile(email)) - 425) < 0.1, "webhook reçu deux fois → compté une fois");
+  assert((await hook("test-hash")).status === 200 && Math.abs(daysLeft(await profile(email)) - cal(14)) < 0.1, "webhook reçu deux fois → compté une fois");
 
   console.log("Un étudiant ne peut pas s'activer lui-même");
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
