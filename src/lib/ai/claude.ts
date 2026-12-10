@@ -6,12 +6,9 @@ import { env } from "@/lib/env";
 import { courseBlock } from "./prompts";
 import * as mock from "./mock";
 
-export type AIErrorCode = "refused" | "unavailable" | "invalid_output" | "truncated" | "unreadable";
-export class AIError extends Error {
-  constructor(public code: AIErrorCode, message?: string) {
-    super(message ?? code);
-  }
-}
+import { AIError } from "./errors";
+import * as gemini from "./gemini";
+export { AIError } from "./errors";
 
 let client: Anthropic | null = null;
 function getClient() {
@@ -34,6 +31,7 @@ function mapError(e: unknown): never {
   if (e instanceof AIError) throw e;
   if (e instanceof Anthropic.APIError) {
     console.error("[ai] API error", e.status, e.message);
+    if (e.status === 429) throw new AIError("rate_limited");
     throw new AIError("unavailable", e.message);
   }
   console.error("[ai] unexpected error", e);
@@ -50,6 +48,7 @@ export async function generateStructured<T extends z.ZodType>(opts: {
   mockKey: keyof typeof mock.fixtures;
 }): Promise<z.infer<T>> {
   if (env.aiMock()) return mock.fixtures[opts.mockKey](opts.course) as z.infer<T>;
+  if (env.aiProvider() === "gemini") return gemini.generateStructured(opts);
   const model = env.aiModel();
   try {
     const res = await getClient().beta.messages.parse({
@@ -81,6 +80,7 @@ export async function generateStructured<T extends z.ZodType>(opts: {
 /** OCR d'un PDF scanné : Claude lit le PDF (vision) et transcrit le texte. */
 export async function ocrPdf(pdf: Uint8Array, instruction: string): Promise<{ text: string; truncated: boolean }> {
   if (env.aiMock()) return { text: mock.ocrText, truncated: false };
+  if (env.aiProvider() === "gemini") return gemini.ocrPdf(pdf, instruction);
   const model = env.aiModel();
   try {
     const stream = getClient().beta.messages.stream({
@@ -127,6 +127,11 @@ export function streamTutor(opts: {
       try {
         if (env.aiMock()) {
           for (const chunk of mock.tutorAnswer(opts.question).match(/[\s\S]{1,24}/g) ?? []) {
+            full += chunk;
+            controller.enqueue(encoder.encode(chunk));
+          }
+        } else if (env.aiProvider() === "gemini") {
+          for await (const chunk of gemini.streamTutor(opts)) {
             full += chunk;
             controller.enqueue(encoder.encode(chunk));
           }

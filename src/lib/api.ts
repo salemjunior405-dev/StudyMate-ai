@@ -6,7 +6,7 @@ import { isLocale, type Locale } from "@/lib/i18n/dict";
 import { AIError } from "@/lib/ai/claude";
 
 /** Codes d'erreur renvoyés au client, traduits côté interface (clé dans dict.err). */
-export type ErrCode = "unauthorized" | "quota" | "tooLong" | "unreadable" | "tooLarge" | "ai" | "refused" | "notFound" | "generic" | "badRequest";
+export type ErrCode = "unauthorized" | "rateLimited" | "quota" | "tooLong" | "unreadable" | "tooLarge" | "ai" | "refused" | "notFound" | "generic" | "badRequest";
 
 export function apiError(code: ErrCode, status: number) {
   return NextResponse.json({ error: code }, { status });
@@ -17,6 +17,7 @@ export function aiErrorResponse(e: unknown) {
     if (e.code === "refused") return apiError("refused", 422);
     if (e.code === "unreadable") return apiError("unreadable", 422);
     if (e.code === "truncated") return apiError("tooLong", 413);
+    if (e.code === "rate_limited") return apiError("rateLimited", 429);
   }
   console.error("[api] AI failure", e);
   return apiError("ai", 503);

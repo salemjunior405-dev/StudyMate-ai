@@ -6,6 +6,7 @@ import { GraduationCap } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { createClient } from "@/lib/supabase/client";
 import { ErrorBox } from "./ui";
+import { PasswordInput } from "./PasswordInput";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const { t, locale } = useI18n();
@@ -16,7 +17,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [fullName, setFullName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(params.get("error") ? t.auth.generic : null);
+  const [info, setInfo] = useState<string | null>(params.get("error") ? t.auth.linkExpired : params.get("reset") ? t.auth.resetDone : null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -82,8 +83,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </div>
           <div>
             <label className="label" htmlFor="password">{t.auth.password}</label>
-            <input id="password" type="password" required className="input" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "login" ? "current-password" : "new-password"} />
+            <PasswordInput id="password" value={password} onChange={setPassword} autoComplete={mode === "login" ? "current-password" : "new-password"} />
             {mode === "signup" && <p className="mt-1 text-xs text-slate-500">{t.auth.passwordHint}</p>}
+            {mode === "login" && (
+              <p className="mt-2 text-right text-sm">
+                <Link href="/forgot-password" className="font-medium text-brand-700">{t.auth.forgot}</Link>
+              </p>
+            )}
           </div>
           <ErrorBox message={error} />
           {info && <p role="status" className="rounded-xl bg-brand-50 p-3 text-sm text-brand-700">{info}</p>}

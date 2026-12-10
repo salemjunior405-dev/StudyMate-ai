@@ -28,7 +28,7 @@ Limites par offre : `src/lib/plans.ts` (gratuit : 20 générations/mois, PDF 5 M
 | Service | Pourquoi | Clés |
 |---|---|---|
 | **Supabase** (supabase.com) | Auth, PostgreSQL, stockage des PDF | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publique), `SUPABASE_SERVICE_ROLE_KEY` (**secrète**) |
-| **Anthropic** (console.anthropic.com) | Résumés, quiz, flashcards, tuteur, OCR | `ANTHROPIC_API_KEY` (**secrète**) |
+| **IA — au choix** : Google Gemini (aistudio.google.com, clé gratuite sans carte bancaire) **ou** Anthropic Claude (console.anthropic.com, payant) | Résumés, quiz, flashcards, tuteur, OCR | `GEMINI_API_KEY` **ou** `ANTHROPIC_API_KEY` (**secrète**). Si `GEMINI_API_KEY` est définie, Gemini est utilisé. |
 | **Vercel** (vercel.com) — ou tout hébergeur Node | Hébergement + cron | `CRON_SECRET` |
 | SMTP (ex. Resend, Brevo) — recommandé | E-mails de confirmation fiables (le SMTP intégré de Supabase est limité à quelques e-mails/heure) | dans Supabase → Auth → SMTP |
 | Fournisseurs de paiement — plus tard | Carte (ex. Stripe) et Mobile Money (ex. CinetPay, Flutterwave, PayDunya) | à implémenter dans `src/lib/payments.ts` + webhook signé |
@@ -56,6 +56,7 @@ npx vitest run                          # unitaires + sécurité RLS (26 tests)
 npm run build && AI_MOCK=1 npx next start -p 3100 &
 node tests/e2e/flow.cjs                 # parcours complet dans Chromium (vue Pixel 7)
 node tests/e2e/quota.cjs                # quota atteint, cours trop long
+node tests/e2e/reset.cjs                # bouton œil, mot de passe oublié via e-mail (Mailpit), nouveau mot de passe
 ```
 
 `tests/make-fixtures.cjs` régénère les PDF de test (texte et scanné).
@@ -69,10 +70,11 @@ node tests/e2e/quota.cjs                # quota atteint, cours trop long
    npx supabase db push        # applique supabase/migrations (tables, RLS, quotas, bucket)
    ```
 2. **Auth Supabase** (Dashboard → Authentication) :
-   - URL Configuration → *Site URL* = `https://votre-domaine` ; *Redirect URLs* : ajouter `https://votre-domaine/auth/callback`.
+   - URL Configuration → *Site URL* = `https://votre-domaine` ; *Redirect URLs* : ajouter `https://votre-domaine/auth/callback` et `https://votre-domaine/auth/confirm`.
+   - Emails → Templates : coller `supabase/templates/confirmation.html` dans « Confirm signup » et `supabase/templates/recovery.html` dans « Reset password ». Ces modèles envoient des liens `/auth/confirm?token_hash=…` qui marchent même si l'e-mail est ouvert dans un autre navigateur que celui de l'inscription (appli Gmail sur téléphone).
    - Laisser « Confirm email » activé ; configurer un SMTP pour la production.
    - Mot de passe : longueur minimale 8.
-3. **Anthropic** : créer une clé API, définir une limite de dépense mensuelle dans la console.
+3. **IA** : soit **Gemini** — aistudio.google.com → « Get API key » → `GEMINI_API_KEY` (offre gratuite sans carte, avec limites de requêtes par minute/jour ; sur l'offre gratuite Google peut utiliser les données envoyées pour améliorer ses produits — à mentionner dans vos conditions d'utilisation). Modèle par défaut `gemini-flash-latest`, modifiable avec `GEMINI_MODEL`. Soit **Anthropic** : créer une clé API et définir une limite de dépense mensuelle.
 4. **Vercel** : importer le dépôt, ajouter les variables de `.env.example` (sans `AI_MOCK`). `vercel.json` déclare le cron de nettoyage ; Vercel envoie `CRON_SECRET` automatiquement. Les routes IA déclarent `maxDuration = 300` : sur l'offre Hobby la limite effective peut être plus basse — vérifier la durée maximale de votre plan.
 5. Vérifier : inscription → e-mail de confirmation → import d'un PDF → résumé → quiz. Sur Android/Chrome : menu → « Ajouter à l'écran d'accueil ».
 6. Passer un compte en Premium (en attendant les paiements) :
