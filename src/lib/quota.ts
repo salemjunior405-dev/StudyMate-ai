@@ -5,12 +5,14 @@ import { PLAN_LIMITS, type Plan } from "@/lib/plans";
 export type UsageKind = "summary" | "quiz" | "flashcards" | "tutor" | "ocr" | "tts";
 
 /** Consomme un crédit de façon atomique (fonction SQL). Retourne l'id à rembourser en cas d'échec, ou null si quota atteint. */
-export async function consumeCredit(userId: string, kind: UsageKind, plan: Plan): Promise<string | null> {
+/** `units` : 1 par génération ; pour la voix, le nombre de secondes estimées (voiceSecondsFor). */
+export async function consumeCredit(userId: string, kind: UsageKind, plan: Plan, units = 1): Promise<string | null> {
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("consume_ai_credit", {
     p_user: userId,
     p_kind: kind,
-    p_limit: kind === "tts" ? PLAN_LIMITS[plan].voiceClipsPerMonth : PLAN_LIMITS[plan].aiGenerationsPerMonth,
+    p_units: units,
+    p_limit: kind === "tts" ? PLAN_LIMITS[plan].voiceSecondsPerMonth : PLAN_LIMITS[plan].aiGenerationsPerMonth,
   });
   if (error) throw error;
   return (data as string | null) ?? null;

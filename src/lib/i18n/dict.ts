@@ -38,7 +38,7 @@ const fr = {
     navFeatures: "Fonctionnalités", navHow: "Comment ça marche", navPricing: "Tarifs", navFaq: "FAQ", start: "Commencer",
     badge: "Assistant d'étude IA pour étudiants",
     seePricing: "Voir les tarifs",
-    trust1: "200 générations offertes chaque mois", trust2: "Sans carte bancaire", trust3: "Français & anglais",
+    trust1: "20 générations IA offertes chaque mois", trust2: "Sans carte bancaire", trust3: "Français & anglais",
     mockSummary: "Résumé", mockKey: "Points clés", mockQuiz: "Quiz · Question 3 sur 10", mockAll: "Toutes les filières",
     demos: [
       { subject: "Économie", title: "L'inflation", overview: "L'inflation est la hausse générale et durable des prix : elle réduit le pouvoir d'achat de la monnaie.", k1: "Mesurée par l'indice des prix à la consommation (IPC)", k2: "Freinée par la hausse des taux d'intérêt", q: "Quel outil la banque centrale utilise-t-elle contre l'inflation ?", a1: "La hausse des taux d'intérêt", a2: "La baisse des impôts" },
@@ -59,7 +59,7 @@ const fr = {
     r1: "Extraits du cours cités comme preuve", r2: "Éléments non vérifiés clairement signalés", r3: "Tes cours ne sont visibles que par toi",
     priceEyebrow: "Tarifs", priceTitle: "Des offres simples et transparentes", priceSub: "Commence gratuitement. Passe à Premium quand tu en as besoin.",
     faqTitle: "Questions fréquentes",
-    q1: "Est-ce vraiment gratuit ?", a1: "Oui. L'offre Gratuite donne 200 générations IA par mois, sans carte bancaire. Premium ajoute plus de générations, plus de voix naturelle et des cours plus longs.",
+    q1: "Est-ce vraiment gratuit ?", a1: "Oui. L'offre Gratuite donne 20 générations IA et 3 minutes de voix naturelle par mois, sans carte bancaire : de quoi tester sur tes vrais cours. Premium passe à 500 ou 1 000 générations, plus de voix naturelle et des cours plus longs.",
     q2: "Comment payer Premium ?", a2: "Par Mobile Money, sur une page de paiement sécurisée. Il n'y a pas de prélèvement automatique : tu paies uniquement quand tu veux prolonger.",
     q3: "Quels documents puis-je importer ?", a3: "Des PDF, y compris scannés, ou du texte collé. La taille maximale dépend de ton offre.",
     q4: "L'IA peut-elle se tromper ?", a4: "Elle s'appuie uniquement sur ton cours et cite ses sources ; ce qu'elle n'a pas pu vérifier est signalé. Garde ton esprit critique, comme avec tout outil.",
@@ -84,6 +84,7 @@ const fr = {
     recent: "Cours récents", empty: "Aucun cours pour l'instant. Importe ton premier cours pour commencer.",
     import: "Importer un cours", seeAll: "Tout voir",
     today: "Que veux-tu réviser aujourd'hui ?", voice: "Voix naturelle ce mois-ci", courses: "Cours importés", until: "jusqu'au", upgrade: "Passer à Premium",
+    nearTitle: "Bientôt à court", nearGens: "générations restantes ce mois-ci", nearVoice: "de voix naturelle restantes", outTitle: "Limite gratuite atteinte", nearText: "Examens en vue ? Avec Premium, tu génères résumés, quiz et flashcards sans compter.",
     emptyTitle: "Importe ton premier cours", emptyText: "Un PDF ou un texte suffit. Tu obtiendras ensuite résumé, quiz, flashcards et tuteur.",
   },
   imp: {
@@ -166,7 +167,7 @@ const fr = {
     fallback: "Voix naturelle momentanément indisponible : lecture avec la voix du téléphone.", quotaFallback: "Quota de voix naturelle du mois atteint : lecture avec la voix du téléphone.", unsupported: "La lecture audio n'est pas disponible sur cet appareil." },
   err: {
     rateLimited: "Trop de demandes pour le moment, réessaie dans une minute.",
-    quota: "Tu as atteint ta limite de générations IA pour ce mois. Passe à Premium ou attends le mois prochain.",
+    quota: "Tu as utilisé tes 20 générations gratuites de ce mois. Passe à Premium pour continuer à réviser sans attendre le mois prochain.",
     tooLong: "Ce cours est trop long pour ton offre.",
     unreadable: "Impossible de lire ce document. Il est peut-être protégé, endommagé ou ne contient pas de texte lisible.",
     tooLarge: "Document trop volumineux.",
@@ -219,7 +220,7 @@ const en: Dict = {
     navFeatures: "Features", navHow: "How it works", navPricing: "Pricing", navFaq: "FAQ", start: "Get started",
     badge: "AI study assistant for students",
     seePricing: "See pricing",
-    trust1: "200 free generations every month", trust2: "No credit card", trust3: "French & English",
+    trust1: "20 free AI generations every month", trust2: "No credit card", trust3: "French & English",
     mockSummary: "Summary", mockKey: "Key points", mockQuiz: "Quiz · Question 3 of 10", mockAll: "Every field of study",
     demos: [
       { subject: "Economics", title: "Inflation", overview: "Inflation is a general, lasting rise in prices: it reduces the purchasing power of money.", k1: "Measured by the consumer price index (CPI)", k2: "Curbed by raising interest rates", q: "Which tool does the central bank use against inflation?", a1: "Raising interest rates", a2: "Cutting taxes" },
@@ -240,7 +241,7 @@ const en: Dict = {
     r1: "Course excerpts cited as evidence", r2: "Unverified items clearly flagged", r3: "Your courses are visible only to you",
     priceEyebrow: "Pricing", priceTitle: "Simple, transparent plans", priceSub: "Start for free. Go Premium when you need it.",
     faqTitle: "Frequently asked questions",
-    q1: "Is it really free?", a1: "Yes. The Free plan gives 200 AI generations a month, no credit card. Premium adds more generations, more natural voice and longer courses.",
+    q1: "Is it really free?", a1: "Yes. The Free plan gives 20 AI generations and 3 minutes of natural voice a month, no credit card: enough to try it on your real courses. Premium goes up to 500 or 1,000 generations, more natural voice and longer courses.",
     q2: "How do I pay for Premium?", a2: "By Mobile Money, on a secure payment page. There is no automatic renewal: you only pay when you want to extend.",
     q3: "What documents can I import?", a3: "PDFs, including scanned ones, or pasted text. The maximum size depends on your plan.",
     q4: "Can the AI be wrong?", a4: "It relies only on your course and cites its sources; anything it couldn't verify is flagged. Keep a critical mind, as with any tool.",
@@ -265,6 +266,7 @@ const en: Dict = {
     recent: "Recent courses", empty: "No courses yet. Import your first course to get started.",
     import: "Import a course", seeAll: "See all",
     today: "What do you want to study today?", voice: "Natural voice this month", courses: "Imported courses", until: "until", upgrade: "Go Premium",
+    nearTitle: "Running low", nearGens: "generations left this month", nearVoice: "of natural voice left", outTitle: "Free limit reached", nearText: "Exams coming up? With Premium, generate summaries, quizzes and flashcards without counting.",
     emptyTitle: "Import your first course", emptyText: "A PDF or some text is enough. You'll then get a summary, quiz, flashcards and tutor.",
   },
   imp: {
@@ -347,7 +349,7 @@ const en: Dict = {
     fallback: "Natural voice temporarily unavailable: reading with your phone's voice.", quotaFallback: "Monthly natural voice quota reached: reading with your phone's voice.", unsupported: "Audio playback isn't available on this device." },
   err: {
     rateLimited: "Too many requests right now, please try again in a minute.",
-    quota: "You've reached your AI generation limit for this month. Go Premium or wait until next month.",
+    quota: "You've used your 20 free generations this month. Go Premium to keep studying without waiting until next month.",
     tooLong: "This course is too long for your plan.",
     unreadable: "This document can't be read. It may be protected, damaged or contain no readable text.",
     tooLarge: "Document too large.",

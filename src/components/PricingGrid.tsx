@@ -1,11 +1,15 @@
 import { Check, Sparkles } from "lucide-react";
 import type { Dict } from "@/lib/i18n/dict";
-import { PLAN_LIMITS, VOICE_CLIP_SECONDS, type Plan } from "@/lib/plans";
+import { PLAN_LIMITS, type Plan } from "@/lib/plans";
 
 type Feature = { text: string; exclusive?: boolean };
 
-export function voiceDuration(t: Dict, clips: number) {
-  const min = Math.round((clips * VOICE_CLIP_SECONDS) / 60);
+export function voiceDuration(t: Dict, seconds: number) {
+  if (seconds < 600 && seconds % 60 !== 0) {
+    const m = Math.floor(seconds / 60), sec = seconds % 60;
+    return m ? `${m} ${t.plans.minutes} ${sec} s` : `${sec} s`;
+  }
+  const min = Math.round(seconds / 60);
   return min >= 120 ? `${Math.round(min / 60)} ${t.plans.hours}` : `${min} ${t.plans.minutes}`;
 }
 
@@ -16,7 +20,7 @@ export function planFeatures(t: Dict, plan: Plan, locale: string): Feature[] {
   const annual = plan === "premium_annual";
   return [
     { text: `${n(L.aiGenerationsPerMonth)} ${t.plans.gens}`, exclusive: annual },
-    { text: `${voiceDuration(t, L.voiceClipsPerMonth)} ${t.plans.voice}`, exclusive: annual },
+    { text: `${voiceDuration(t, L.voiceSecondsPerMonth)} ${t.plans.voice}`, exclusive: annual },
     { text: `${n(L.maxCourseChars)} ${t.plans.chars}`, exclusive: annual },
     { text: `${n(L.flashcardsPerDeck)} ${t.plans.cards}`, exclusive: annual },
     { text: `${t.plans.pdf} ${mb(L.maxPdfBytes)}` },

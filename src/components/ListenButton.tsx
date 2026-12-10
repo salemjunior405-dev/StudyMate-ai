@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Pause, Play, Square, Volume2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
+import { UpgradeLink } from "@/components/ui";
 
 /**
  * Lecture à voix haute.
@@ -229,6 +230,7 @@ export function ListenButton({ text, compact, autoPlay, className = "" }: { text
         )}
       </div>
       {note && <p className="text-xs text-slate-500" role="status">{note}</p>}
+      {note === t.audio.quotaFallback && <UpgradeLink />}
     </div>
   );
 }

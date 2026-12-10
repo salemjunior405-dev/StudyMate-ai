@@ -1,5 +1,6 @@
 "use client";
-import { Loader2, AlertCircle } from "lucide-react";
+import Link from "next/link";
+import { Loader2, AlertCircle, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import type { Dict } from "@/lib/i18n/dict";
 
@@ -13,12 +14,27 @@ export function Spinner({ label }: { label?: string }) {
 }
 
 export function ErrorBox({ message }: { message: string | null }) {
+  const { t } = useI18n();
   if (!message) return null;
+  const quota = message === t.err.quota;
   return (
     <div role="alert" className="flex items-start gap-3 rounded-xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200">
       <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-      <span>{message}</span>
+      <div className="space-y-3">
+        <span className="block">{message}</span>
+        {quota && <UpgradeLink />}
+      </div>
     </div>
+  );
+}
+
+/** Bouton vers les offres, affiché au moment où la limite gratuite bloque l'étudiant. */
+export function UpgradeLink() {
+  const { t } = useI18n();
+  return (
+    <Link href="/premium" data-testid="upgrade-cta" className="btn-primary inline-flex px-4 py-2 text-sm">
+      <Sparkles className="h-4 w-4" aria-hidden /> {t.dash.upgrade}
+    </Link>
   );
 }
 

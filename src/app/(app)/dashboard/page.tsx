@@ -38,6 +38,20 @@ export default async function Dashboard() {
         <Link href="/courses/new" className="btn-primary px-5"><FileUp className="h-5 w-5" aria-hidden /> {t.dash.import}</Link>
       </div>
 
+      {plan === "free" && (used >= limits.aiGenerationsPerMonth * 0.75 || voiceUsed >= limits.voiceSecondsPerMonth * 0.75) && (() => {
+        const gensLeft = Math.max(0, limits.aiGenerationsPerMonth - used);
+        const voiceLeft = Math.max(0, limits.voiceSecondsPerMonth - voiceUsed);
+        return (
+          <div data-testid="near-limit" className="flex flex-col gap-3 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-bold text-amber-900">{gensLeft === 0 ? t.dash.outTitle : t.dash.nearTitle} : {gensLeft} {t.dash.nearGens} · {voiceDuration(t, voiceLeft)} {t.dash.nearVoice}</p>
+              <p className="mt-1 text-sm text-amber-800">{t.dash.nearText}</p>
+            </div>
+            <Link href="/premium" data-testid="near-limit-cta" className="btn-primary shrink-0 px-5"><Sparkles className="h-4 w-4" aria-hidden /> {t.dash.upgrade}</Link>
+          </div>
+        );
+      })()}
+
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <div className="card p-4 sm:p-5">
           <div className="flex items-center justify-between">
@@ -53,9 +67,9 @@ export default async function Dashboard() {
             <span className="rounded-lg bg-violet-50 p-1.5 text-violet-600"><Headphones className="h-4 w-4" aria-hidden /></span>
           </div>
           <p className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            {voiceDuration(t, voiceUsed)} <span className="block text-sm font-semibold text-slate-400 sm:inline sm:text-base">/ {voiceDuration(t, limits.voiceClipsPerMonth)}</span>
+            {voiceDuration(t, voiceUsed)} <span className="block text-sm font-semibold text-slate-400 sm:inline sm:text-base">/ {voiceDuration(t, limits.voiceSecondsPerMonth)}</span>
           </p>
-          <Meter value={voiceUsed} max={limits.voiceClipsPerMonth} />
+          <Meter value={voiceUsed} max={limits.voiceSecondsPerMonth} />
         </div>
         <div className="card p-4 sm:p-5">
           <div className="flex items-center justify-between">

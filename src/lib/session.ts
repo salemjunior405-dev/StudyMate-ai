@@ -21,10 +21,8 @@ export async function monthlyUsage(supabase: Awaited<ReturnType<typeof createCli
   return count ?? 0;
 }
 
+/** Secondes de voix naturelle utilisées ce mois-ci. */
 export async function monthlyVoiceUsage(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const start = new Date();
-  start.setUTCDate(1);
-  start.setUTCHours(0, 0, 0, 0);
-  const { count } = await supabase.from("ai_usage").select("id", { count: "exact", head: true }).gte("created_at", start.toISOString()).eq("kind", "tts");
-  return count ?? 0;
+  const { data } = await supabase.rpc("voice_seconds_used");
+  return typeof data === "number" ? data : 0;
 }

@@ -2,18 +2,19 @@
 export type Plan = "free" | "premium" | "premium_annual";
 export const PLANS: Plan[] = ["free", "premium", "premium_annual"];
 
-/** Une « lecture » de voix naturelle = un passage d'environ 30 secondes. */
-export const VOICE_CLIP_SECONDS = 30;
+/** Voix naturelle comptée en secondes, estimées d'après la longueur du texte (~15 caractères lus par seconde). */
+export const VOICE_CHARS_PER_SECOND = 15;
+export const voiceSecondsFor = (text: string) => Math.max(2, Math.ceil(text.length / VOICE_CHARS_PER_SECOND));
 
 export const PLAN_LIMITS = {
   free: {
-    aiGenerationsPerMonth: 200,
+    aiGenerationsPerMonth: 20,
     maxPdfBytes: 10 * 1024 * 1024,
     maxCourseChars: 100_000,
     tutorHistoryMessages: 10,
     historyItems: 10,
     flashcardsPerDeck: 15,
-    voiceClipsPerMonth: 30,
+    voiceSecondsPerMonth: 3 * 60,
     ocrAllowed: true,
   },
   premium: {
@@ -23,7 +24,7 @@ export const PLAN_LIMITS = {
     tutorHistoryMessages: 40,
     historyItems: Infinity,
     flashcardsPerDeck: 40,
-    voiceClipsPerMonth: 200,
+    voiceSecondsPerMonth: 100 * 60,
     ocrAllowed: true,
   },
   premium_annual: {
@@ -33,7 +34,7 @@ export const PLAN_LIMITS = {
     tutorHistoryMessages: 80,
     historyItems: Infinity,
     flashcardsPerDeck: 60,
-    voiceClipsPerMonth: 600,
+    voiceSecondsPerMonth: 300 * 60,
     ocrAllowed: true,
   },
 } as const satisfies Record<Plan, unknown>;

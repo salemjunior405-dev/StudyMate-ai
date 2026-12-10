@@ -147,7 +147,7 @@ const assert = (c, m) => { if (!c) throw new Error("ÉCHEC : " + m); console.log
   await page.goto(BASE + "/dashboard");
   assert(await page.getByText("What do you want to study today?").isVisible(), "tableau de bord en anglais");
   const usage = await page.getByTestId("usage").innerText();
-  assert(usage.trim() === "5 / 200", `compteur de générations (${usage})`);
+  assert(usage.trim() === "5 / 20", `compteur de générations (${usage})`);
 
   console.log("Accès aux données d'un autre étudiant");
   const other = await browser.newContext();
