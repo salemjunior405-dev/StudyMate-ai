@@ -61,7 +61,7 @@ export function InstallApp({ variant = "light", card }: { variant?: "light" | "d
     : "inline-flex min-h-12 items-center gap-2.5 rounded-2xl bg-slate-900 px-4 py-2.5 text-left text-white shadow-soft transition hover:bg-slate-800";
 
   const steps: Record<Guide, { title: string; items: React.ReactNode[] }> = {
-    android: { title: t.install.androidTitle, items: [<>{t.install.a1} <MoreVertical className="inline h-4 w-4 align-[-2px]" aria-label="⋮" /></>, t.install.a2, t.install.a3] },
+    android: { title: t.install.androidTitle, items: [<>{t.install.a1} <MoreVertical className="inline h-4 w-4 align-[-2px]" aria-label="⋮" /></>, t.install.a2, t.install.a3, t.install.a4] },
     ios: { title: t.install.iosTitle, items: [<>{t.install.i1} <Share className="inline h-4 w-4 align-[-2px]" aria-label="Partager" /></>, t.install.i2, t.install.i3] },
     iosOther: { title: t.install.iosTitle, items: [t.install.io1, <>{t.install.i1} <Share className="inline h-4 w-4 align-[-2px]" aria-label="Partager" /></>, t.install.i2] },
     inapp: { title: t.install.inappTitle, items: [<>{t.install.w1} <MoreVertical className="inline h-4 w-4 align-[-2px]" aria-label="⋮" /></>, t.install.w2, t.install.w3] },
