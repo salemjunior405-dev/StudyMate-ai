@@ -117,16 +117,16 @@ describe("voix naturelle : requête envoyée à Google", () => {
       return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: pcm } }] } }] }), { headers: { "Content-Type": "application/json" } });
     }) as typeof fetch;
     try {
-      const { synthesize, cacheKey } = await import("@/lib/ai/tts");
-      const mp3 = await synthesize("Hello everyone.", "en", cacheKey("Hello everyone.", "en")); // anglais : voix Gemini
+      const { synthesize } = await import("@/lib/ai/tts");
+      const mp3 = await synthesize("Bonjour à tous.", "fr"); // voix principale : Kore (Gemini), en français aussi
       expect(calls[0].url).toContain("/v1beta/models/gemini-tts-test:generateContent");
-      const cfg = calls[0].body.generationConfig as { responseModalities: string[]; speechConfig: unknown };
+      const cfg = calls[0].body.generationConfig as { responseModalities: string[]; speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: string } } } };
       expect(cfg.responseModalities).toEqual(["AUDIO"]);
-      expect(cfg.speechConfig).toBeTruthy();
+      expect(cfg.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName).toBe("Kore"); // voix de femme
       // le texte SEUL est envoyé : aucune consigne qui serait lue à voix haute avant le contenu
       const contents = calls[0].body.contents as { parts: { text: string }[] }[];
       expect(contents).toHaveLength(1);
-      expect(contents[0].parts).toEqual([{ text: "Hello everyone." }]);
+      expect(contents[0].parts).toEqual([{ text: "Bonjour à tous." }]);
       expect(mp3.length).toBeGreaterThan(500);
       expect(mp3[0] === 0xff || mp3.subarray(0, 3).toString() === "ID3").toBe(true);
     } finally {
@@ -209,18 +209,45 @@ describe("tuteur rapide : choix du modèle", () => {
   });
 });
 
-describe("voix d'homme Piper (serveur, illimitée)", () => {
-  it("génère un MP3 en français rapidement, sans appel à Google", async () => {
-    const { synthesize, cacheKey } = await import("@/lib/ai/tts");
+describe("voix de secours Piper (serveur, illimitée)", () => {
+  it("quota Google atteint → voix de femme du serveur, sans repasser par Google pendant 15 min", async () => {
+    process.env.GEMINI_API_KEY = "cle-de-test";
+    process.env.GEMINI_TTS_MODEL = "gemini-tts-test";
+    const realFetch = globalThis.fetch;
+    let google = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.includes("generativelanguage.googleapis.com")) return realFetch(input, init);
+      google++;
+      return new Response(JSON.stringify({ error: { code: 429, message: "Quota exceeded: GenerateRequestsPerDayPerProjectPerModel-FreeTier", status: "RESOURCE_EXHAUSTED" } }), { status: 429, headers: { "Content-Type": "application/json" } });
+    }) as typeof fetch;
+    try {
+      const { synthesize } = await import("@/lib/ai/tts");
+      const mp3 = await synthesize("Le quota de Google est atteint.", "fr");
+      expect(mp3.length).toBeGreaterThan(5000); // vraie voix générée, pas d'erreur → pas de voix du téléphone
+      const before = google;
+      expect(before).toBeGreaterThan(0);
+      await synthesize("Deuxième passage.", "fr");
+      expect(google).toBe(before); // démarrage immédiat : Google n'est plus sollicité
+      await expect(synthesize("Hello.", "en")).rejects.toThrow(); // anglais : pas de voix de secours serveur
+    } finally {
+      globalThis.fetch = realFetch;
+      delete process.env.GEMINI_API_KEY;
+      delete process.env.GEMINI_TTS_MODEL;
+    }
+  }, 60_000);
+
+  it("sans clé Google : génère un MP3 en français rapidement", async () => {
+    const { synthesize } = await import("@/lib/ai/tts");
     const text = "La photosynthèse transforme la lumière du soleil en énergie chimique.";
     const t0 = Date.now();
-    const mp3 = await synthesize(text, "fr", cacheKey(text, "fr"));
+    const mp3 = await synthesize(text, "fr");
     const ms = Date.now() - t0;
     expect(mp3.length).toBeGreaterThan(10_000); // ≈ 4 s de parole
     expect(mp3[0] === 0xff || mp3.subarray(0, 3).toString() === "ID3").toBe(true);
     expect(ms).toBeLessThan(8000); // chargement du modèle compris
     const t1 = Date.now();
-    await synthesize("Elle se déroule dans les chloroplastes.", "fr", cacheKey("x", "fr"));
+    await synthesize("Elle se déroule dans les chloroplastes.", "fr");
     expect(Date.now() - t1).toBeLessThan(1500); // modèle déjà chargé : quasi instantané
   }, 30_000);
 
@@ -231,5 +258,19 @@ describe("voix d'homme Piper (serveur, illimitée)", () => {
     expect(c[0].length).toBeLessThanOrEqual(120);
     expect(c[1].length).toBeLessThanOrEqual(260);
     expect(c.join(" ").replace(/\s+/g, " ")).toBe(text.replace(/\s+/g, " ").trim());
+  });
+});
+
+describe("empreinte dans l'application Android", () => {
+  it("l'origine acceptée correspond exactement au certificat publié dans assetlinks.json", async () => {
+    const fs = await import("node:fs");
+    const { ANDROID_APP_ORIGIN, rp } = await import("@/lib/webauthn");
+    const links = JSON.parse(fs.readFileSync("public/.well-known/assetlinks.json", "utf8"));
+    const fp: string = links[0].target.sha256_cert_fingerprints[0];
+    const hash = Buffer.from(fp.replace(/:/g, ""), "hex").toString("base64url");
+    expect(ANDROID_APP_ORIGIN).toBe(`android:apk-key-hash:${hash}`);
+    const { origin, rpID } = rp(new Request("https://scolaria-rw.vercel.app/api/lock/verify"));
+    expect(origin).toEqual(["https://scolaria-rw.vercel.app", ANDROID_APP_ORIGIN]); // le site + notre appli signée, rien d'autre
+    expect(rpID).toBe("scolaria-rw.vercel.app");
   });
 });

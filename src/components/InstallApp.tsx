@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Download, MoreVertical, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 
-type Guide = "apk" | "android" | "inapp";
+type Guide = "inapp";
 
 /** Application Android (APK signé, qui ouvre ScolarIA en plein écran). */
 export const APK_URL = "/download/ScolarIA.apk";
@@ -20,7 +20,6 @@ function detect(): { ios: boolean; inApp: boolean } {
 export function InstallApp({ variant = "light", card, heading, headingClass }: { variant?: "light" | "dark"; card?: { title: string; text: string }; heading?: string; headingClass?: string }) {
   const { t } = useI18n();
   const [installed, setInstalled] = useState(false);
-  const [canPrompt, setCanPrompt] = useState(false);
   const [guide, setGuide] = useState<Guide | null>(null);
   const [done, setDone] = useState(false);
 
@@ -31,24 +30,10 @@ export function InstallApp({ variant = "light", card, heading, headingClass }: {
       /ScolarIAApp\//.test(navigator.userAgent); // déjà dans l'application Android
 
     setInstalled(standalone || detect().ios);
-    setCanPrompt(Boolean(window.__smInstall));
-    const ready = () => setCanPrompt(true);
-    const ok = () => { setDone(true); setCanPrompt(false); };
-    window.addEventListener("sm-install-ready", ready);
+    const ok = () => setDone(true);
     window.addEventListener("sm-installed", ok);
-    return () => { window.removeEventListener("sm-install-ready", ready); window.removeEventListener("sm-installed", ok); };
+    return () => window.removeEventListener("sm-installed", ok);
   }, []);
-
-  async function promptNow() {
-    const p = window.__smInstall;
-    if (!p) return;
-    setGuide(null);
-    await p.prompt();
-    const choice = await p.userChoice.catch(() => ({ outcome: "dismissed" }));
-    if (choice.outcome === "accepted") setDone(true);
-    window.__smInstall = null;
-    setCanPrompt(false);
-  }
 
   if (installed) return null;
   const dark = variant === "dark";
@@ -57,8 +42,6 @@ export function InstallApp({ variant = "light", card, heading, headingClass }: {
     : "inline-flex min-h-12 items-center gap-2.5 rounded-2xl bg-slate-900 px-4 py-2.5 text-left text-white shadow-soft transition hover:bg-slate-800";
 
   const steps: Record<Guide, { title: string; items: React.ReactNode[] }> = {
-    apk: { title: t.install.apkTitle, items: [t.install.k1, t.install.k2, t.install.k3, t.install.k4] },
-    android: { title: t.install.androidTitle, items: [<>{t.install.a1} <MoreVertical className="inline h-4 w-4 align-[-2px]" aria-label="⋮" /></>, t.install.a2, t.install.a3, t.install.a4] },
     inapp: { title: t.install.inappTitle, items: [<>{t.install.w1} <MoreVertical className="inline h-4 w-4 align-[-2px]" aria-label="⋮" /></>, t.install.w2, t.install.w3] },
   };
 
@@ -74,9 +57,9 @@ export function InstallApp({ variant = "light", card, heading, headingClass }: {
             className={btn}
             data-testid="install-android"
             onClick={(e) => {
-              // dans WhatsApp, Snapchat… le téléchargement échoue souvent : on fait d'abord ouvrir Chrome
-              if (detect().inApp) { e.preventDefault(); setGuide("inapp"); return; }
-              setGuide("apk");
+              // dans WhatsApp, Snapchat… le téléchargement échoue : seul cas où l'on affiche une explication
+              if (detect().inApp) { e.preventDefault(); setGuide("inapp"); }
+              // sinon : téléchargement direct, sans fenêtre d'explication
             }}
           >
             <Download className="h-6 w-6 shrink-0" aria-hidden />
@@ -98,23 +81,8 @@ export function InstallApp({ variant = "light", card, heading, headingClass }: {
                 </li>
               ))}
             </ol>
-            {guide === "android" && canPrompt && (
-              <button type="button" className="btn-primary mt-5 w-full py-3.5 text-base" onClick={promptNow} data-testid="install-now">
-                <Download className="h-5 w-5" aria-hidden /> {t.install.now}
-              </button>
-            )}
-            {guide === "apk" ? (
-              <>
-                <p className="mt-4 rounded-xl bg-brand-50 p-3 text-sm text-brand-800">{t.install.apkNote}</p>
-                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-brand-700">
-                  <a href={APK_URL} download="ScolarIA.apk" data-testid="apk-again">{t.install.again}</a>
-                  <button type="button" onClick={() => setGuide("android")}>{t.install.other}</button>
-                </div>
-              </>
-            ) : (
-              <p className="mt-4 rounded-xl bg-brand-50 p-3 text-sm text-brand-800">{t.install.note}</p>
-            )}
-            <button type="button" className={guide === "android" && canPrompt ? "btn-secondary mt-3 w-full" : "btn-primary mt-4 w-full"} onClick={() => setGuide(null)}>{t.install.ok}</button>
+            <p className="mt-4 rounded-xl bg-brand-50 p-3 text-sm text-brand-800">{t.install.note}</p>
+            <button type="button" className="btn-primary mt-4 w-full" onClick={() => setGuide(null)}>{t.install.ok}</button>
           </div>
         </div>
       )}

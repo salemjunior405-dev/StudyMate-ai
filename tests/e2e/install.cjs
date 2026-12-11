@@ -26,23 +26,11 @@ const seen = (loc) => loc.waitFor({ timeout: 8000 }).then(() => true, () => fals
   const apk = await page.request.get(BASE + "/download/ScolarIA.apk");
   const head = (await apk.body()).subarray(0, 2).toString();
   assert(apk.status() === 200 && head === "PK" && apk.headers()["content-type"] === "application/vnd.android.package-archive", "fichier APK valide servi avec le bon type");
-  assert(await seen(page.getByRole("dialog").getByText("Installer ScolarIA sur Android")), "étapes affichées : ouvrir le fichier puis « Installer »");
+  await page.waitForTimeout(600);
+  assert(!(await page.getByRole("dialog").count()), "aucune fenêtre d'explication après le clic : téléchargement direct");
   await page.screenshot({ path: `${SHOTS}/70-install-android.png` });
   const links = await (await page.request.get(BASE + "/.well-known/assetlinks.json")).json();
-  assert(links[0].target.package_name === "rw.scolaria.app", "assetlinks.json publié (appli en plein écran, sans barre d'adresse)");
-  await page.getByRole("dialog").getByText("Installer sans télécharger").click();
-  assert(await seen(page.getByRole("dialog").getByText("Installer sur Android")), "autre méthode : installation par le menu de Chrome");
-  assert(!(await page.getByText(/quelques minutes|trentaine de secondes/).count()), "aucun message d'attente affiché");
-  // Chrome autorise l'installation PENDANT que le guide est ouvert → bouton direct dans la fenêtre
-  await page.evaluate(() => {
-    const e = new Event("beforeinstallprompt", { cancelable: true });
-    e.prompt = async () => { window.__prompted = true; };
-    e.userChoice = Promise.resolve({ outcome: "accepted" });
-    window.dispatchEvent(e);
-  });
-  await page.getByTestId("install-now").click();
-  assert(await page.evaluate(() => window.__prompted === true), "« Installer maintenant » apparaît et ouvre l'installation de Chrome");
-  assert(await seen(page.getByText("Application installée").first()), "confirmation après installation");
+  assert(links[0].target.package_name === "rw.scolaria.app", "assetlinks.json publié (appli en plein écran, empreinte dans l'appli)");
   await ctx.close();
 
   console.log("Application Android ScolarIA");

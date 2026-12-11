@@ -19,7 +19,7 @@ export default async function HistoryPage() {
         {plan === "free" && <p className="mt-1 text-slate-500">{t.hist.limited}</p>}
       </div>
       {!courses?.length && <p className="card text-slate-600">{t.hist.empty}</p>}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {courses?.map((c) => {
           const sums = (c.summaries as unknown as { count: number }[])[0]?.count ?? 0;
           const cards = (c.flashcards as unknown as { count: number }[])[0]?.count ?? 0;

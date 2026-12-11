@@ -6,9 +6,16 @@ import { hmacHex, signUnlock, UNLOCK_COOKIE, unlockCookieOptions } from "@/lib/l
 const CHALLENGE_COOKIE = "sm_wa";
 type Purpose = "register" | "unlock" | "disable";
 
+/**
+ * Application Android ScolarIA : dans l'appli, l'empreinte est demandée par Android au nom de l'appli,
+ * qui se présente avec l'empreinte SHA-256 de son certificat de signature (le même que dans
+ * public/.well-known/assetlinks.json). Seule NOTRE appli signée produit cette origine.
+ */
+export const ANDROID_APP_ORIGIN = "android:apk-key-hash:ErrW0R-1ufHR9lx7J4orgUZrHb2mhexNJFMUo1UVYps";
+
 export function rp(req: Request) {
   const url = new URL(req.url);
-  return { rpID: url.hostname, origin: url.origin, rpName: "ScolarIA" };
+  return { rpID: url.hostname, origin: [url.origin, ANDROID_APP_ORIGIN], rpName: "ScolarIA" };
 }
 
 export async function saveChallenge(challenge: string, userId: string, purpose: Purpose) {

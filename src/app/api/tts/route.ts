@@ -3,7 +3,7 @@ import { ApiError as GeminiApiError } from "@google/genai";
 import { apiError, requireUser } from "@/lib/api";
 import { consumeCredit, refundCredit } from "@/lib/quota";
 import { AIError } from "@/lib/ai/errors";
-import { cacheKey, cachedAudio, pcmToMp3, synthesize, TTS_MAX_CHARS, ttsAvailable } from "@/lib/ai/tts";
+import { cacheKeys, cachedAudio, pcmToMp3, synthesize, TTS_MAX_CHARS, ttsAvailable } from "@/lib/ai/tts";
 import { env } from "@/lib/env";
 import { warmPiper } from "@/lib/ai/piper";
 import { voiceSecondsFor } from "@/lib/plans";
@@ -32,14 +32,17 @@ export async function POST(req: Request) {
     for (let i = 0; i < pcm.length / 2; i++) pcm.writeInt16LE(Math.round(Math.sin(i / 8) * 6000), i * 2);
     return audio(pcmToMp3(pcm, 24000));
   }
-  const key = cacheKey(text, locale);
-  const hit = await cachedAudio(key).catch(() => null);
-  if (hit) return audio(hit);
+  const keys = cacheKeys(text, locale);
+  const [kore, backup] = await Promise.all([
+    cachedAudio(keys.gemini).catch(() => null),
+    keys.piper ? cachedAudio(keys.piper).catch(() => null) : null,
+  ]);
+  if (kore ?? backup) return audio((kore ?? backup)!);
 
   const usageId = await consumeCredit(ctx.userId, "tts", ctx.plan, voiceSecondsFor(text));
   if (!usageId) return NextResponse.json({ error: "voiceQuota" }, { status: 429 });
   try {
-    return audio(await synthesize(text, locale, key));
+    return audio(await synthesize(text, locale));
   } catch (e) {
     await refundCredit(usageId);
     console.error("[tts]", e instanceof GeminiApiError ? `${e.status} ${e.message}` : e);

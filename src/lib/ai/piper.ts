@@ -3,16 +3,20 @@ import path from "node:path";
 import { createRequire } from "node:module";
 
 /**
- * Voix d'homme gratuite et illimitée, générée sur notre serveur (modèle Piper « UPMC », locuteur Pierre,
+ * Voix gratuite et illimitée, générée sur notre serveur (modèle Piper « UPMC » : Jessica et Pierre,
  * données sous licence CC BY-SA 4.0 — voir voices/fr_FR-upmc-medium/MODEL_CARD ; moteur sherpa-onnx).
  * Aucun quota externe : seule la limite de l'offre de l'étudiant s'applique.
  * Environ 10 fois plus rapide que la lecture : la suite est prête avant la fin du passage en cours.
  */
 export const PIPER_VOICES = {
+  jessica: { model: "fr_FR-upmc-medium", sid: 0, speed: 0.85 }, // voix de femme (secours de la voix Kore)
   pierre: { model: "fr_FR-upmc-medium", sid: 1, speed: 0.75 },
 } as const;
 export type PiperVoice = keyof typeof PIPER_VOICES;
-export const piperVoice = (): PiperVoice => "pierre";
+export const piperVoice = (): PiperVoice => {
+  const v = process.env.PIPER_VOICE as PiperVoice | undefined;
+  return v && v in PIPER_VOICES ? v : "jessica";
+};
 
 type Tts = { generate(o: { text: string; sid: number; speed: number }): { samples: Float32Array; sampleRate: number } };
 const engines = new Map<string, Tts>();

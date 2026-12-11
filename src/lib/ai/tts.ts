@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { GoogleGenAI } from "@google/genai";
+import { ApiError, GoogleGenAI } from "@google/genai";
 import { Mp3Encoder } from "@breezystack/lamejs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AIError } from "./errors";
@@ -9,22 +9,31 @@ import { piperAvailable, piperVoice, synthesizePiper } from "./piper";
 import { after } from "next/server";
 
 /**
- * Voix naturelle : en français, voix d'homme Piper générée sur notre serveur (illimitée, rapide) ;
- * en anglais, synthèse vocale Gemini. Encodée en MP3 (≈ 8 Ko/s, léger en données mobiles),
- * mise en cache dans un bucket privé : un même passage n'est généré (et décompté) qu'une seule fois.
+ * Voix naturelle : voix de femme Gemini « Kore ». Si Google refuse (quota gratuit de 10 voix/jour atteint,
+ * service saturé), le français passe sur la voix de femme Piper générée sur notre serveur (illimitée) :
+ * seule la limite de l'offre de l'étudiant compte, la voix du téléphone n'arrive qu'une fois cette limite atteinte.
+ * Encodée en MP3 (≈ 8 Ko/s), mise en cache dans un bucket privé : un passage n'est généré (et décompté) qu'une fois.
  */
 export const TTS_MAX_CHARS = 700;
 const BUCKET = "tts-audio";
 let client: GoogleGenAI | null = null;
 const ai = () => (client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY!, apiVersion: "v1beta" }));
-// « Charon » : voix d'homme posée, ton explicatif (catalogue Gemini TTS). Modifiable avec GEMINI_TTS_VOICE.
-const voice = () => process.env.GEMINI_TTS_VOICE || "Charon";
+// « Kore » : voix de femme claire et posée (catalogue Gemini TTS). Modifiable avec GEMINI_TTS_VOICE.
+const voice = () => process.env.GEMINI_TTS_VOICE || "Kore";
+const hasGemini = () => Boolean(process.env.GEMINI_API_KEY);
 
-export const ttsAvailable = (locale: "fr" | "en" = "fr") => piperAvailable(locale) || Boolean(process.env.GEMINI_API_KEY);
+/** Quota Google atteint : on n'essaie plus Gemini pendant un moment (démarrage immédiat avec la voix de secours). */
+let geminiPausedUntil = 0;
+const PAUSE_MS = 15 * 60_000;
 
-export function cacheKey(text: string, locale: "fr" | "en") {
-  const v = piperAvailable(locale) ? `piper:${piperVoice()}` : voice();
-  return createHash("sha256").update(`v5|${v}|${locale}|${text}`).digest("hex") + ".mp3";
+export const ttsAvailable = (locale: "fr" | "en" = "fr") => piperAvailable(locale) || hasGemini();
+
+const keyFor = (engine: string, text: string, locale: "fr" | "en") =>
+  createHash("sha256").update(`v6|${engine}|${locale}|${text}`).digest("hex") + ".mp3";
+
+/** Clés de cache, dans l'ordre de préférence : voix Kore d'abord, puis voix de secours du serveur. */
+export function cacheKeys(text: string, locale: "fr" | "en"): { gemini: string; piper: string | null } {
+  return { gemini: keyFor(voice(), text, locale), piper: piperAvailable(locale) ? keyFor(`piper:${piperVoice()}`, text, locale) : null };
 }
 
 /**
@@ -154,18 +163,26 @@ function store(key: string, mp3: Buffer) {
   try { after(up); } catch { void up(); }
 }
 
-export async function synthesize(text: string, locale: "fr" | "en", key: string): Promise<Buffer> {
-  if (piperAvailable(locale)) {
+export async function synthesize(text: string, locale: "fr" | "en"): Promise<Buffer> {
+  const keys = cacheKeys(text, locale);
+  if (hasGemini() && (Date.now() >= geminiPausedUntil || !keys.piper)) {
     try {
-      const { pcm, rate } = synthesizePiper(text);
-      const mp3 = encodeMp3(cleanPcm(pcm, rate), rate); // voix déjà propre : pas de porte de bruit
-      store(key, mp3);
-      return mp3;
+      return await synthesizeGemini(text, keys.gemini, Boolean(keys.piper));
     } catch (e) {
-      console.error("[tts] piper", e);
-      if (!process.env.GEMINI_API_KEY) throw new AIError("unavailable", "piper failed");
+      if (!keys.piper) throw e;
+      const limited = (e instanceof ApiError && e.status === 429) || (e instanceof AIError && e.code === "rate_limited");
+      if (limited) geminiPausedUntil = Date.now() + PAUSE_MS;
+      console.warn("[tts] Gemini indisponible, voix du serveur :", (e as Error).message);
     }
   }
+  if (!keys.piper) throw new AIError("unavailable", "no voice");
+  const { pcm, rate } = synthesizePiper(text);
+  const mp3 = encodeMp3(cleanPcm(pcm, rate), rate); // voix déjà propre : pas de porte de bruit
+  store(keys.piper, mp3);
+  return mp3;
+}
+
+async function synthesizeGemini(text: string, key: string, hasBackup: boolean): Promise<Buffer> {
   type Part = { inlineData?: { data?: string; mimeType?: string } };
   const r = await withModels(
     (model) =>
@@ -176,7 +193,8 @@ export async function synthesize(text: string, locale: "fr" | "en", key: string)
         config: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice() } } } },
       }),
     "tts",
-    25_000,
+    hasBackup ? 12_000 : 25_000,
+    hasBackup, // voix de secours disponible : pas d'attente si Google refuse
   );
   const part = (r.candidates?.[0]?.content?.parts as Part[] | undefined)?.find((p) => p.inlineData?.data);
   if (!part?.inlineData?.data) throw new AIError("unavailable", "no audio in response");

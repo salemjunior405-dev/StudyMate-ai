@@ -86,7 +86,8 @@ const BUDGET_MS = 50_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Exécute `run` sur le premier modèle disponible ; bascule et réessaie tout seul en cas de saturation. */
-export async function withModels<T>(run: (model: string) => Promise<T>, kind: Kind = "text", budgetMs = BUDGET_MS): Promise<T> {
+/** `onePass` : un seul essai par modèle libre, sans attente (une solution de secours existe côté appelant). */
+export async function withModels<T>(run: (model: string) => Promise<T>, kind: Kind = "text", budgetMs = BUDGET_MS, onePass = false): Promise<T> {
   const deadline = Date.now() + budgetMs;
   let lastErr: unknown;
   let wait = 1500;
@@ -95,6 +96,7 @@ export async function withModels<T>(run: (model: string) => Promise<T>, kind: Ki
     const now = Date.now();
     const ready = all.filter((m) => (coolUntil.get(m) ?? 0) <= now);
     if (!ready.length) {
+      if (onePass) break;
       const next = Math.min(...all.map((m) => coolUntil.get(m) ?? now));
       await sleep(Math.max(500, Math.min(next - now, wait, deadline - now)));
       wait = Math.min(wait * 2, 8000);
@@ -115,6 +117,7 @@ export async function withModels<T>(run: (model: string) => Promise<T>, kind: Ki
         if (Date.now() >= deadline) break;
       }
     }
+    if (onePass) break;
   }
   throw lastErr ?? new AIError("unavailable", "budget dépassé");
 }

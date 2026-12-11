@@ -108,7 +108,7 @@ export default async function Dashboard() {
           {courses.length > 0 && <Link href="/history" className="text-sm font-semibold text-brand-700">{t.dash.seeAll}</Link>}
         </div>
         {courses.length ? (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {courses.map((c) => <CourseCard key={c.id} c={c} locale={locale} />)}
           </div>
         ) : (

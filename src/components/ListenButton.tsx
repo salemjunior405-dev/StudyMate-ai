@@ -24,13 +24,8 @@ function pickVoice(lang: string) {
   const l = lang.toLowerCase();
   const same = voices.filter((v) => v.lang.replace("_", "-").toLowerCase() === l);
   // voix « réseau » de Google / naturelles d'abord : bien meilleures que les voix locales basiques
-  // secours (voix du téléphone) : voix d'homme si le téléphone en propose une, de préférence de bonne qualité
-  const male = /thomas|nicolas|daniel|aaron|fred|alex|male|homme|-frb-|-frd-/i;
-  const good = /google|natural|neural|premium|enhanced/i;
   return (
-    same.find((v) => male.test(v.name) && good.test(v.name)) ??
-    same.find((v) => male.test(v.name)) ??
-    same.find((v) => good.test(v.name)) ??
+    same.find((v) => /google|natural|neural|premium|enhanced/i.test(v.name)) ??
     same[0] ??
     voices.find((v) => v.lang.toLowerCase().startsWith(l.slice(0, 2)))
   );

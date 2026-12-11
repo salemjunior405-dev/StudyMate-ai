@@ -10,7 +10,7 @@ const STYLES = {
 export function CourseCard({ c, locale, extra }: { c: { id: string; title: string; source_type: string; char_count: number; created_at: string }; locale: string; extra?: React.ReactNode }) {
   const { Icon, cls } = STYLES[c.source_type as keyof typeof STYLES] ?? STYLES.text;
   return (
-    <Link href={`/courses/${c.id}`} className="group card flex items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:ring-brand-200">
+    <Link href={`/courses/${c.id}`} className="group card flex min-w-0 items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:ring-brand-200">
       <span className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ring-1 ${cls}`}><Icon className="h-6 w-6" aria-hidden /></span>
       <div className="min-w-0 flex-1">
         <h3 className="truncate font-bold">{c.title}</h3>
