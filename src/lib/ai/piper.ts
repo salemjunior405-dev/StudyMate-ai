@@ -3,22 +3,16 @@ import path from "node:path";
 import { createRequire } from "node:module";
 
 /**
- * Voix d'homme gratuite et illimitée, générée sur notre serveur (modèle Piper « MLS » français, licence CC BY 4.0,
- * moteur sherpa-onnx). Aucun quota externe : seule la limite de l'offre de l'étudiant s'applique.
+ * Voix d'homme gratuite et illimitée, générée sur notre serveur (modèle Piper « UPMC », locuteur Pierre,
+ * données sous licence CC BY-SA 4.0 — voir voices/fr_FR-upmc-medium/MODEL_CARD ; moteur sherpa-onnx).
+ * Aucun quota externe : seule la limite de l'offre de l'étudiant s'applique.
  * Environ 10 fois plus rapide que la lecture : la suite est prête avant la fin du passage en cours.
  */
 export const PIPER_VOICES = {
-  "mls-36": { model: "fr_FR-mls-medium", sid: 36, speed: 0.97 },
-  "mls-80": { model: "fr_FR-mls-medium", sid: 80, speed: 1.4 },
-  "mls-13": { model: "fr_FR-mls-medium", sid: 13, speed: 1.22 },
-  "mls-6": { model: "fr_FR-mls-medium", sid: 6, speed: 1.5 },
-  "mls-45": { model: "fr_FR-mls-medium", sid: 45, speed: 1.55 },
+  pierre: { model: "fr_FR-upmc-medium", sid: 1, speed: 0.75 },
 } as const;
 export type PiperVoice = keyof typeof PIPER_VOICES;
-export const piperVoice = (): PiperVoice => {
-  const v = process.env.PIPER_VOICE as PiperVoice | undefined;
-  return v && v in PIPER_VOICES ? v : "mls-36";
-};
+export const piperVoice = (): PiperVoice => "pierre";
 
 type Tts = { generate(o: { text: string; sid: number; speed: number }): { samples: Float32Array; sampleRate: number } };
 const engines = new Map<string, Tts>();

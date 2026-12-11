@@ -1,26 +1,23 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Download, MoreVertical, Share, Smartphone, X } from "lucide-react";
+import { CheckCircle2, Download, MoreVertical, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 
-type Platform = "android" | "ios";
-type Guide = "apk" | "android" | "ios" | "inapp" | "iosOther";
+type Guide = "apk" | "android" | "inapp";
 
 /** Application Android (APK signé, qui ouvre ScolarIA en plein écran). */
 export const APK_URL = "/download/ScolarIA.apk";
 
-function detect(): { platform: Platform | "desktop"; inApp: boolean; iosSafari: boolean } {
+function detect(): { ios: boolean; inApp: boolean } {
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const android = /Android/i.test(ua);
   // navigateurs intégrés aux applis (WhatsApp, Facebook, Instagram, Snapchat, TikTok…) : pas d'installation possible
   const inApp = /; wv\)|FBAN|FBAV|Instagram|Snapchat|musical_ly|TikTok|Line\/|WhatsApp|GSA\//i.test(ua);
-  const iosSafari = ios && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua) && !inApp;
-  return { platform: ios ? "ios" : android ? "android" : "desktop", inApp, iosSafari };
+  return { ios, inApp };
 }
 
-/** Boutons « Télécharger l'application » Android / iPhone (installation de l'appli web sur l'écran d'accueil). */
-export function InstallApp({ variant = "light", card }: { variant?: "light" | "dark"; card?: { title: string; text: string } }) {
+/** Bouton « Télécharger » : application Android (APK). Masqué sur iPhone/iPad, où un APK ne s'installe pas. */
+export function InstallApp({ variant = "light", card, heading, headingClass }: { variant?: "light" | "dark"; card?: { title: string; text: string }; heading?: string; headingClass?: string }) {
   const { t } = useI18n();
   const [installed, setInstalled] = useState(false);
   const [canPrompt, setCanPrompt] = useState(false);
@@ -33,7 +30,7 @@ export function InstallApp({ variant = "light", card }: { variant?: "light" | "d
       (navigator as Navigator & { standalone?: boolean }).standalone === true ||
       /ScolarIAApp\//.test(navigator.userAgent); // déjà dans l'application Android
 
-    setInstalled(standalone);
+    setInstalled(standalone || detect().ios);
     setCanPrompt(Boolean(window.__smInstall));
     const ready = () => setCanPrompt(true);
     const ok = () => { setDone(true); setCanPrompt(false); };
@@ -53,14 +50,6 @@ export function InstallApp({ variant = "light", card }: { variant?: "light" | "d
     setCanPrompt(false);
   }
 
-  async function install(target: Platform) {
-    const env = detect();
-    if (env.inApp) return setGuide("inapp");
-    if (target === "android" && window.__smInstall) return promptNow();
-    if (target === "ios") return setGuide(env.platform === "ios" && !env.iosSafari ? "iosOther" : "ios");
-    setGuide("android");
-  }
-
   if (installed) return null;
   const dark = variant === "dark";
   const btn = dark
@@ -70,18 +59,16 @@ export function InstallApp({ variant = "light", card }: { variant?: "light" | "d
   const steps: Record<Guide, { title: string; items: React.ReactNode[] }> = {
     apk: { title: t.install.apkTitle, items: [t.install.k1, t.install.k2, t.install.k3, t.install.k4] },
     android: { title: t.install.androidTitle, items: [<>{t.install.a1} <MoreVertical className="inline h-4 w-4 align-[-2px]" aria-label="⋮" /></>, t.install.a2, t.install.a3, t.install.a4] },
-    ios: { title: t.install.iosTitle, items: [<>{t.install.i1} <Share className="inline h-4 w-4 align-[-2px]" aria-label="Partager" /></>, t.install.i2, t.install.i3] },
-    iosOther: { title: t.install.iosTitle, items: [t.install.io1, <>{t.install.i1} <Share className="inline h-4 w-4 align-[-2px]" aria-label="Partager" /></>, t.install.i2] },
     inapp: { title: t.install.inappTitle, items: [<>{t.install.w1} <MoreVertical className="inline h-4 w-4 align-[-2px]" aria-label="⋮" /></>, t.install.w2, t.install.w3] },
   };
 
   const body = (
     <div data-testid="install-app">
+      {heading && <p className={headingClass}>{heading}</p>}
       {done ? (
         <p className={`inline-flex items-center gap-2 font-semibold ${dark ? "text-emerald-300" : "text-emerald-700"}`}><CheckCircle2 className="h-5 w-5" aria-hidden /> {t.install.done}</p>
       ) : (
-        <div className="flex flex-wrap gap-3">
-          <a
+        <a
             href={APK_URL}
             download="ScolarIA.apk"
             className={btn}
@@ -93,13 +80,8 @@ export function InstallApp({ variant = "light", card }: { variant?: "light" | "d
             }}
           >
             <Download className="h-6 w-6 shrink-0" aria-hidden />
-            <span className="leading-tight"><span className="block text-xs opacity-80">{t.install.get}</span><span className="block font-bold">Android</span></span>
+            <span className="font-bold">{t.install.download}</span>
           </a>
-          <button type="button" className={btn} onClick={() => install("ios")} data-testid="install-ios">
-            <Smartphone className="h-6 w-6 shrink-0" aria-hidden />
-            <span className="leading-tight"><span className="block text-xs opacity-80">{t.install.get}</span><span className="block font-bold">iPhone</span></span>
-          </button>
-        </div>
       )}
       {guide && (
         <div role="dialog" aria-modal="true" aria-labelledby="install-title" className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 p-3 sm:items-center" onClick={() => setGuide(null)}>

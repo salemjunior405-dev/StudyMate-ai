@@ -96,7 +96,7 @@ const fr = {
     tooBig: "Fichier trop volumineux pour ton offre.", notPdf: "Le fichier doit être un PDF.",
   },
   course: {
-    summary: "Résumé", quiz: "Quiz", flashcards: "Flashcards", tutor: "Tuteur IA", source: "Texte du cours",
+    summary: "Résumé", quiz: "Quiz", flashcards: "Flashcards", tutor: "Tuteur IA", source: "Texte du cours", sourceShort: "Cours", tutorShort: "Tuteur", flashShort: "Cartes",
     level: "Niveau d'études", generate: "Générer", regenerate: "Régénérer", generating: "Génération en cours… cela peut prendre jusqu'à une minute.",
     delete: "Supprimer le cours", confirmDelete: "Supprimer ce cours et tout son contenu ?",
     ocrNote: "Texte obtenu par reconnaissance de caractères (OCR) : vérifie les passages importants.",
@@ -147,10 +147,8 @@ const fr = {
   },
   install: {
     title: "Installe l'application", text: "Gratuit, sans Play Store ni App Store : ScolarIA s'ajoute à ton écran d'accueil et s'ouvre en un geste, comme une vraie appli.",
-    get: "Télécharger pour", done: "Application installée : retrouve ScolarIA sur ton écran d'accueil.",
+    download: "Télécharger", done: "Application installée : retrouve ScolarIA sur ton écran d'accueil.",
     androidTitle: "Installer sur Android", a1: "Dans Chrome, touche le menu en haut à droite", a2: "Choisis « Installer et créer un raccourci » (nouveau menu de Chrome), « Installer l'application » ou « Ajouter à l'écran d'accueil ». Chrome en anglais : « Install and create shortcut », « Install app » ou « Add to Home screen ». Fais défiler le menu dans les deux sens : l'option peut être en haut.", a3: "Confirme avec « Installer » : l'icône ScolarIA apparaît sur ton écran.", a4: "Aucune de ces options dans le menu ? Regarde en haut à gauche : si tu vois une croix ✕, le lien s'est ouvert dans un aperçu (depuis WhatsApp, Gmail, Google…). Touche ⋮ puis « Ouvrir dans Chrome », et recommence. Si l'appli est déjà installée, le menu affiche « Ouvrir l'application » à la place.",
-    iosTitle: "Installer sur iPhone", i1: "Dans Safari, touche le bouton Partager", i2: "Fais défiler et choisis « Sur l'écran d'accueil ».", i3: "Touche « Ajouter » : l'icône ScolarIA apparaît sur ton écran.",
-    io1: "Ouvre d'abord ce site dans Safari (scolaria-rw.vercel.app).",
     inappTitle: "Ouvre d'abord le site dans ton navigateur", w1: "Tu es dans le navigateur d'une autre appli (WhatsApp, Snapchat…). Touche le menu", w2: "Choisis « Ouvrir dans Chrome » (ou « Ouvrir dans le navigateur » ; sur iPhone : Safari).", w3: "Puis touche à nouveau « Télécharger l'application ».",
     note: "Rien à payer, aucun fichier à télécharger : l'application se met à jour toute seule.", ok: "J'ai compris", close: "Fermer",
     now: "Installer maintenant",
@@ -285,7 +283,7 @@ const en: Dict = {
     tooBig: "File too large for your plan.", notPdf: "The file must be a PDF.",
   },
   course: {
-    summary: "Summary", quiz: "Quiz", flashcards: "Flashcards", tutor: "AI tutor", source: "Course text",
+    summary: "Summary", quiz: "Quiz", flashcards: "Flashcards", tutor: "AI tutor", source: "Course text", sourceShort: "Course", tutorShort: "Tutor", flashShort: "Cards",
     level: "Study level", generate: "Generate", regenerate: "Regenerate", generating: "Generating… this can take up to a minute.",
     delete: "Delete course", confirmDelete: "Delete this course and all its content?",
     ocrNote: "Text obtained by optical character recognition (OCR): double-check important passages.",
@@ -336,10 +334,8 @@ const en: Dict = {
   },
   install: {
     title: "Install the app", text: "Free, no Play Store or App Store needed: ScolarIA goes on your home screen and opens in one tap, like a real app.",
-    get: "Get it for", done: "App installed: find ScolarIA on your home screen.",
+    download: "Download", done: "App installed: find ScolarIA on your home screen.",
     androidTitle: "Install on Android", a1: "In Chrome, tap the menu at the top right", a2: "Choose \"Install and create shortcut\" (new Chrome menu), \"Install app\" or \"Add to Home screen\". Scroll the menu both ways: the option may be near the top.", a3: "Confirm with \"Install\": the ScolarIA icon appears on your screen.", a4: "None of these options in the menu? Look at the top left: if you see a ✕, the link opened in a preview (from WhatsApp, Gmail, Google…). Tap ⋮ then \"Open in Chrome\" and try again. If the app is already installed, the menu shows \"Open app\" instead.",
-    iosTitle: "Install on iPhone", i1: "In Safari, tap the Share button", i2: "Scroll down and choose \"Add to Home Screen\".", i3: "Tap \"Add\": the ScolarIA icon appears on your screen.",
-    io1: "First open this site in Safari (scolaria-rw.vercel.app).",
     inappTitle: "First open the site in your browser", w1: "You're in another app's browser (WhatsApp, Snapchat…). Tap the menu", w2: "Choose \"Open in Chrome\" (or \"Open in browser\"; on iPhone: Safari).", w3: "Then tap \"Download the app\" again.",
     note: "Nothing to pay, no file to download: the app updates itself.", ok: "Got it", close: "Close",
     now: "Install now",

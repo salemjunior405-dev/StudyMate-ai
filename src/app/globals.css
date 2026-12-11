@@ -30,6 +30,7 @@
   --shadow-lift: 0 2px 4px rgb(11 21 51 / 0.04), 0 12px 32px -8px rgb(37 82 230 / 0.25);
 }
 
+html, body { overscroll-behavior: none; }
 html { -webkit-tap-highlight-color: transparent; }
 body { @apply bg-canvas text-base text-ink antialiased; font-feature-settings: "cv11", "ss01"; }
 h1, h2, h3 { letter-spacing: -0.015em; }

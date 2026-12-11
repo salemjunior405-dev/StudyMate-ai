@@ -49,11 +49,35 @@ export function TutorChat({ courseId, plan, initial }: { courseId: string; plan:
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const bottom = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+
+  // La conversation défile dans sa boîte, ajustée à l'espace libre : la page elle-même ne défile pas dans le vide.
+  useEffect(() => {
+    const fit = () => {
+      const el = box.current, r = root.current;
+      if (!el || !r) return;
+      const vh = window.visualViewport?.height ?? window.innerHeight;
+      const rect = el.getBoundingClientRect();
+      const below = r.getBoundingClientRect().bottom - rect.bottom; // suggestions, champ, mentions
+      const main = r.closest("main"), shell = main?.parentElement;
+      const pad = (x: Element | null | undefined) => (x ? parseFloat(getComputedStyle(x).paddingBottom) || 0 : 0);
+      const h = Math.floor(vh - (rect.top + window.scrollY) - below - pad(main) - pad(shell)) - 1;
+      el.style.height = `${Math.max(140, h)}px`;
+      el.scrollTop = el.scrollHeight;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    if (root.current) ro.observe(root.current);
+    window.addEventListener("resize", fit);
+    window.visualViewport?.addEventListener("resize", fit);
+    return () => { ro.disconnect(); window.removeEventListener("resize", fit); window.visualViewport?.removeEventListener("resize", fit); };
+  }, []);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth" });
-  }, [msgs]);
+    const el = box.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [msgs, busy]); // busy : le bouton Écouter apparaît sous la dernière réponse
 
   async function ask(question: string) {
     question = question.trim();
@@ -102,8 +126,8 @@ export function TutorChat({ courseId, plan, initial }: { courseId: string; plan:
   const quick = [t.tutor.simple, t.tutor.example, t.tutor.steps, t.tutor.hard];
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="card min-h-[50vh] space-y-3 p-4" aria-live="polite">
+    <div ref={root} className="flex flex-col gap-3">
+      <div ref={box} className="card h-[40dvh] space-y-3 overflow-y-auto overscroll-contain p-4" aria-live="polite" data-testid="tutor-box">
         {msgs.length === 0 && <p className="text-sm text-slate-600">{t.tutor.intro}</p>}
         {msgs.map((m) => (
           <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
@@ -113,10 +137,9 @@ export function TutorChat({ courseId, plan, initial }: { courseId: string; plan:
           </div>
         ))}
         {!busy && (() => { const last = [...msgs].reverse().find((m) => m.role === "assistant" && m.content); return last ? <div className="flex"><ListenButton compact key={last.id} text={last.content} /></div> : null; })()}
-        <div ref={bottom} />
       </div>
       <ErrorBox message={error} />
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
+      <div className="flex flex-wrap gap-2">
         {quick.map((q) => (
           <button key={q} className="whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-medium text-brand-700 ring-1 ring-brand-200" onClick={() => ask(q)} disabled={busy}>{q}</button>
         ))}

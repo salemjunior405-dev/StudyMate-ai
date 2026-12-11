@@ -9,15 +9,16 @@ export function CourseTabs({ id }: { id: string }) {
   const path = usePathname();
   const base = `/courses/${id}`;
   const tabs = [
-    { href: base, label: t.course.source, icon: FileText },
-    { href: `${base}/summary`, label: t.course.summary, icon: BookOpenText },
-    { href: `${base}/quiz`, label: t.course.quiz, icon: ListChecks },
-    { href: `${base}/flashcards`, label: t.course.flashcards, icon: Layers },
-    { href: `${base}/tutor`, label: t.course.tutor, icon: MessageCircleQuestion },
+    { href: base, label: t.course.source, short: t.course.sourceShort, icon: FileText },
+    { href: `${base}/summary`, label: t.course.summary, short: t.course.summary, icon: BookOpenText },
+    { href: `${base}/quiz`, label: t.course.quiz, short: t.course.quiz, icon: ListChecks },
+    { href: `${base}/flashcards`, label: t.course.flashcards, short: t.course.flashShort, icon: Layers },
+    { href: `${base}/tutor`, label: t.course.tutor, short: t.course.tutorShort, icon: MessageCircleQuestion },
   ];
   return (
-    <nav className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label={t.course.source}>
-      <div className="inline-flex min-w-full gap-1 rounded-2xl bg-white p-1.5 shadow-soft ring-1 ring-slate-200 sm:min-w-0">
+    // Téléphone : 5 colonnes fixes (icône + libellé court), tout est visible sans glisser de côté.
+    <nav aria-label={t.course.source}>
+      <div className="grid grid-cols-5 gap-0.5 rounded-2xl bg-white p-1 shadow-soft ring-1 ring-slate-200 sm:inline-flex">
         {tabs.map((tab) => {
           const on = path === tab.href;
           return (
@@ -25,11 +26,14 @@ export function CourseTabs({ id }: { id: string }) {
               key={tab.href}
               href={tab.href}
               aria-current={on ? "page" : undefined}
-              className={`inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-[0.95rem] font-semibold transition ${
+              aria-label={tab.label}
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[0.7rem] font-semibold transition sm:flex-1 sm:flex-row sm:gap-2 sm:whitespace-nowrap sm:px-4 sm:py-2.5 sm:text-[0.95rem] ${
                 on ? "bg-brand-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50 hover:text-ink"
               }`}
             >
-              <tab.icon className="h-4 w-4" aria-hidden /> {tab.label}
+              <tab.icon className="h-5 w-5 shrink-0 sm:h-4 sm:w-4" aria-hidden />
+              <span className="max-w-full truncate tracking-tight sm:hidden">{tab.short}</span>
+              <span className="hidden sm:inline">{tab.label}</span>
             </Link>
           );
         })}

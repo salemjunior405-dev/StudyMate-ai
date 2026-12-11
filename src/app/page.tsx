@@ -81,8 +81,7 @@ export default async function Home() {
               ))}
             </ul>
             <div className="mt-8">
-              <p className="mb-3 text-sm font-semibold text-slate-700">{t.install.title}</p>
-              <InstallApp />
+              <InstallApp heading={t.install.title} headingClass="mb-3 text-sm font-semibold text-slate-700" />
             </div>
           </div>
 
@@ -194,9 +193,8 @@ export default async function Home() {
           <Link href={ctaHref} className="btn relative mt-8 bg-white px-7 py-3.5 text-base text-brand-800 hover:bg-brand-50">
             {ctaLabel} <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
-          <div className="relative mt-8 flex flex-col items-center gap-3">
-            <p className="text-sm text-brand-100">{t.install.text}</p>
-            <InstallApp variant="dark" />
+          <div className="relative mt-8 flex flex-col items-center">
+            <InstallApp variant="dark" heading={t.install.text} headingClass="mb-3 text-sm text-brand-100" />
           </div>
         </div>
       </section>

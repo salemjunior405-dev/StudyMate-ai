@@ -1,4 +1,4 @@
-// Bouton « Télécharger l'application » : Android (invitation Chrome ou guide), iPhone (guide Safari), navigateur intégré (WhatsApp…).
+// Bouton « Télécharger » : application Android (APK), masqué sur iPhone et dans l'appli ; navigateur intégré (WhatsApp…).
 const { chromium, devices } = require("playwright");
 const BASE = process.env.BASE || "http://localhost:3100";
 const SHOTS = process.env.SHOTS || "/tmp";
@@ -18,9 +18,11 @@ const seen = (loc) => loc.waitFor({ timeout: 8000 }).then(() => true, () => fals
 
   console.log("Android (Chrome)");
   let { ctx, page } = await open("Pixel 7");
-  assert(await seen(page.getByTestId("install-android").first()) && await seen(page.getByTestId("install-ios").first()), "boutons Android et iPhone sur l'accueil");
+  assert(await seen(page.getByTestId("install-android").first()), "bouton de téléchargement sur l'accueil");
+  assert((await page.getByTestId("install-android").first().innerText()).trim() === "Télécharger", "libellé : juste « Télécharger »");
+  assert(!(await page.getByTestId("install-ios").count()) && !(await page.getByText("iPhone").count()), "plus de bouton iPhone");
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("install-android").first().click()]);
-  assert(dl.suggestedFilename() === "ScolarIA.apk", "« Télécharger pour Android » télécharge ScolarIA.apk");
+  assert(dl.suggestedFilename() === "ScolarIA.apk", "« Télécharger » télécharge ScolarIA.apk");
   const apk = await page.request.get(BASE + "/download/ScolarIA.apk");
   const head = (await apk.body()).subarray(0, 2).toString();
   assert(apk.status() === 200 && head === "PK" && apk.headers()["content-type"] === "application/vnd.android.package-archive", "fichier APK valide servi avec le bon type");
@@ -51,9 +53,8 @@ const seen = (loc) => loc.waitFor({ timeout: 8000 }).then(() => true, () => fals
 
   console.log("iPhone (Safari)");
   ({ ctx, page } = await open("iPhone 13"));
-  await page.getByTestId("install-ios").first().click();
-  assert(await seen(page.getByRole("dialog").getByText("Sur l'écran d'accueil", { exact: false })), "guide Safari : Partager → Sur l'écran d'accueil");
-  await page.screenshot({ path: `${SHOTS}/71-install-iphone.png` });
+  await page.waitForTimeout(800);
+  assert(!(await page.getByTestId("install-app").count()) && !(await page.getByText("Installe l'application").count()), "sur iPhone : aucun bouton ni titre de téléchargement (un APK ne s'y installe pas)");
   await ctx.close();
 
   console.log("Navigateur intégré (WhatsApp)");
