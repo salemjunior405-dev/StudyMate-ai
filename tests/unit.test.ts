@@ -118,7 +118,7 @@ describe("voix naturelle : requête envoyée à Google", () => {
     }) as typeof fetch;
     try {
       const { synthesize } = await import("@/lib/ai/tts");
-      const mp3 = await synthesize("Bonjour à tous.", "fr"); // voix principale : Kore (Gemini), en français aussi
+      const mp3 = await synthesize("Hello everyone.", "en"); // anglais : Kore (Gemini)
       expect(calls[0].url).toContain("/v1beta/models/gemini-tts-test:generateContent");
       const cfg = calls[0].body.generationConfig as { responseModalities: string[]; speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: string } } } };
       expect(cfg.responseModalities).toEqual(["AUDIO"]);
@@ -126,7 +126,7 @@ describe("voix naturelle : requête envoyée à Google", () => {
       // le texte SEUL est envoyé : aucune consigne qui serait lue à voix haute avant le contenu
       const contents = calls[0].body.contents as { parts: { text: string }[] }[];
       expect(contents).toHaveLength(1);
-      expect(contents[0].parts).toEqual([{ text: "Bonjour à tous." }]);
+      expect(contents[0].parts).toEqual([{ text: "Hello everyone." }]);
       expect(mp3.length).toBeGreaterThan(500);
       expect(mp3[0] === 0xff || mp3.subarray(0, 3).toString() === "ID3").toBe(true);
     } finally {
@@ -226,7 +226,7 @@ describe("tuteur rapide : choix du modèle", () => {
 });
 
 describe("voix de secours Piper (serveur, illimitée)", () => {
-  it("quota Google atteint → voix de femme du serveur, sans repasser par Google pendant 15 min", async () => {
+  it("français : Jessica en priorité, Google jamais appelé (pas de souffle)", async () => {
     process.env.GEMINI_API_KEY = "cle-de-test";
     process.env.GEMINI_TTS_MODEL = "gemini-tts-test";
     const realFetch = globalThis.fetch;
@@ -235,17 +235,15 @@ describe("voix de secours Piper (serveur, illimitée)", () => {
       const url = String(input instanceof Request ? input.url : input);
       if (!url.includes("generativelanguage.googleapis.com")) return realFetch(input, init);
       google++;
-      return new Response(JSON.stringify({ error: { code: 429, message: "Quota exceeded: GenerateRequestsPerDayPerProjectPerModel-FreeTier", status: "RESOURCE_EXHAUSTED" } }), { status: 429, headers: { "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: { code: 429, message: "Quota exceeded", status: "RESOURCE_EXHAUSTED" } }), { status: 429, headers: { "Content-Type": "application/json" } });
     }) as typeof fetch;
     try {
       const { synthesize } = await import("@/lib/ai/tts");
-      const mp3 = await synthesize("Le quota de Google est atteint.", "fr");
-      expect(mp3.length).toBeGreaterThan(5000); // vraie voix générée, pas d'erreur → pas de voix du téléphone
-      const before = google;
-      expect(before).toBeGreaterThan(0);
-      await synthesize("Deuxième passage.", "fr");
-      expect(google).toBe(before); // démarrage immédiat : Google n'est plus sollicité
-      await expect(synthesize("Hello.", "en")).rejects.toThrow(); // anglais : pas de voix de secours serveur
+      const mp3 = await synthesize("Le résumé est prêt.", "fr");
+      expect(mp3.length).toBeGreaterThan(5000);
+      expect(google).toBe(0);
+      await expect(synthesize("Hello.", "en")).rejects.toThrow(); // anglais : Google seul (ici refusé)
+      expect(google).toBeGreaterThan(0);
     } finally {
       globalThis.fetch = realFetch;
       delete process.env.GEMINI_API_KEY;

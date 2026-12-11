@@ -137,21 +137,26 @@ function store(key: string, mp3: Buffer) {
 
 export async function synthesize(text: string, locale: Locale): Promise<Buffer> {
   const keys = cacheKeys(text, locale);
-  if (hasGemini() && (Date.now() >= geminiPausedUntil || !keys.piper)) {
+  // Français : Jessica (voix du serveur, sans souffle) en PRIORITÉ. Google ne sert qu'en secours.
+  if (keys.piper) {
     try {
-      return await synthesizeGemini(text, keys.gemini, Boolean(keys.piper));
+      const { pcm, rate } = synthesizePiper(text);
+      const mp3 = encodeMp3(cleanPcm(pcm, rate), rate); // voix déjà propre : pas de débruitage
+      store(keys.piper, mp3);
+      return mp3;
     } catch (e) {
-      if (!keys.piper) throw e;
-      const limited = (e instanceof ApiError && e.status === 429) || (e instanceof AIError && e.code === "rate_limited");
-      if (limited) geminiPausedUntil = Date.now() + PAUSE_MS;
-      console.warn("[tts] Gemini indisponible, voix du serveur :", (e as Error).message);
+      console.warn("[tts] voix Jessica indisponible, secours Google :", (e as Error).message);
     }
   }
-  if (!keys.piper) throw new AIError("unavailable", "no voice");
-  const { pcm, rate } = synthesizePiper(text);
-  const mp3 = encodeMp3(cleanPcm(pcm, rate), rate); // voix déjà propre : pas de porte de bruit
-  store(keys.piper, mp3);
-  return mp3;
+  // Anglais / arabe (pas de voix serveur) ou secours du français : Kore (Google).
+  if (!hasGemini() || (keys.piper && Date.now() < geminiPausedUntil)) throw new AIError("unavailable", "no voice");
+  try {
+    return await synthesizeGemini(text, keys.gemini, false);
+  } catch (e) {
+    const limited = (e instanceof ApiError && e.status === 429) || (e instanceof AIError && e.code === "rate_limited");
+    if (limited && keys.piper) geminiPausedUntil = Date.now() + PAUSE_MS;
+    throw e;
+  }
 }
 
 async function synthesizeGemini(text: string, key: string, hasBackup: boolean): Promise<Buffer> {
