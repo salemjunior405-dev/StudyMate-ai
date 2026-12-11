@@ -339,3 +339,17 @@ describe("tableaux dans les cours", () => {
     expect(paginate(["un seul très long bloc".repeat(100)], (x) => x.length, 100, 3)).toHaveLength(1); // jamais de page vide
   });
 });
+
+describe("page Statistiques", () => {
+  it("réservée aux comptes listés dans ADMIN_USER_IDS", async () => {
+    const { isAdmin } = await import("@/lib/admin");
+    delete process.env.ADMIN_USER_IDS;
+    expect(isAdmin("abc")).toBe(false);
+    process.env.ADMIN_USER_IDS = " abc , def";
+    expect(isAdmin("abc")).toBe(true);
+    expect(isAdmin("def")).toBe(true);
+    expect(isAdmin("xyz")).toBe(false);
+    expect(isAdmin("")).toBe(false);
+    delete process.env.ADMIN_USER_IDS;
+  });
+});

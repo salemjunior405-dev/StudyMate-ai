@@ -119,6 +119,12 @@ const assert = (c, m) => { if (!c) throw new Error("ÉCHEC : " + m); console.log
   await page.waitForTimeout(500);
   assert((await page.evaluate(() => window.__bars)) === 0, "aucune barre de progression en haut de l'écran");
 
+  console.log("Statistiques : réservées au propriétaire");
+  const st = await page.goto(BASE + "/stats");
+  assert(st.status() === 404, "un compte ordinaire ne voit pas /stats (404)");
+  await page.goto(BASE + "/profile");
+  assert((await page.getByTestId("stats-link").count()) === 0, "pas de lien Statistiques pour un compte ordinaire");
+
   assert(errors.length === 0, "aucune erreur JavaScript : " + errors.join(" | "));
   await browser.close();
   console.log("FONCTIONNALITÉS OK");
