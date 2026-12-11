@@ -14,7 +14,8 @@ export const TTS_MAX_CHARS = 700;
 const BUCKET = "tts-audio";
 let client: GoogleGenAI | null = null;
 const ai = () => (client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY!, apiVersion: "v1beta" }));
-const voice = () => process.env.GEMINI_TTS_VOICE || "Kore";
+// « Charon » : voix d'homme posée, ton explicatif (catalogue Gemini TTS). Modifiable avec GEMINI_TTS_VOICE.
+const voice = () => process.env.GEMINI_TTS_VOICE || "Charon";
 
 export const ttsAvailable = () => Boolean(process.env.GEMINI_API_KEY);
 
