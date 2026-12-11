@@ -137,7 +137,7 @@ function store(key: string, mp3: Buffer) {
 
 export async function synthesize(text: string, locale: Locale): Promise<Buffer> {
   const keys = cacheKeys(text, locale);
-  // Français : Jessica (voix du serveur, sans souffle) en PRIORITÉ. Google ne sert qu'en secours.
+  // Français : Siwis (voix du serveur, sans souffle) en PRIORITÉ. Google ne sert qu'en secours.
   if (keys.piper) {
     try {
       const { pcm, rate } = synthesizePiper(text);
@@ -145,7 +145,7 @@ export async function synthesize(text: string, locale: Locale): Promise<Buffer> 
       store(keys.piper, mp3);
       return mp3;
     } catch (e) {
-      console.warn("[tts] voix Jessica indisponible, secours Google :", (e as Error).message);
+      console.warn("[tts] voix Siwis indisponible, secours Google :", (e as Error).message);
     }
   }
   // Anglais / arabe (pas de voix serveur) ou secours du français : Kore (Google).

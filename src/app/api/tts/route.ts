@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     cachedAudio(keys.gemini).catch(() => null),
     keys.piper ? cachedAudio(keys.piper).catch(() => null) : null,
   ]);
-  // Français : seule la voix Jessica est servie (l'ancien audio Google, avec souffle, est ignoré).
+  // Français : seule la voix Siwis est servie (l'ancien audio Google, avec souffle, est ignoré).
   const hit = keys.piper ? backup : kore;
   if (hit) return audio(hit);
 

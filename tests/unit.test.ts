@@ -226,7 +226,7 @@ describe("tuteur rapide : choix du modèle", () => {
 });
 
 describe("voix de secours Piper (serveur, illimitée)", () => {
-  it("français : Jessica en priorité, Google jamais appelé (pas de souffle)", async () => {
+  it("français : Siwis en priorité, Google jamais appelé (pas de souffle)", async () => {
     process.env.GEMINI_API_KEY = "cle-de-test";
     process.env.GEMINI_TTS_MODEL = "gemini-tts-test";
     const realFetch = globalThis.fetch;
@@ -250,6 +250,21 @@ describe("voix de secours Piper (serveur, illimitée)", () => {
       delete process.env.GEMINI_TTS_MODEL;
     }
   }, 60_000);
+
+  it("voix Siwis : pauses vraiment silencieuses (pas de souffle de fond)", async () => {
+    const { synthesizePiper } = await import("@/lib/ai/piper");
+    const { pcm, rate } = synthesizePiper("La photosynthèse transforme la lumière du soleil en énergie chimique. Elle se déroule dans les chloroplastes.");
+    const w = Math.round(rate * 0.02);
+    const levels: number[] = [];
+    for (let i = 0; i + w <= pcm.length; i += w) {
+      let sum = 0;
+      for (let j = i; j < i + w; j++) sum += pcm[j] * pcm[j];
+      levels.push(20 * Math.log10(Math.sqrt(sum / w) / 32768 + 1e-9));
+    }
+    levels.sort((a, b) => a - b);
+    expect(levels[Math.floor(levels.length * 0.05)]).toBeLessThan(-70); // l'ancienne voix restait vers −53 dB
+    expect(levels[Math.floor(levels.length * 0.5)]).toBeGreaterThan(-35); // la parole, elle, est bien là
+  }, 30_000);
 
   it("sans clé Google : génère un MP3 en français rapidement", async () => {
     const { synthesize } = await import("@/lib/ai/tts");
