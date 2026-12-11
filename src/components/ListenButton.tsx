@@ -18,7 +18,7 @@ const notify = () => listeners.forEach((f) => f());
 
 /** Découpe en passages (phrases entières). */
 export function chunkText(text: string, max = 220): string[] {
-  const clean = text.replace(/\*\*|__|`|#+ /g, "").replace(/\s+/g, " ").trim();
+  const clean = text.replace(/\*\*|__|`|#+\s*|^\s*([-*_]\s*){3,}$/gm, "").replace(/\s+/g, " ").trim();
   const sentences = clean.match(/[^.!?;:…]+[.!?;:…]*\s*/g) ?? [clean];
   const out: string[] = [];
   let cur = "";

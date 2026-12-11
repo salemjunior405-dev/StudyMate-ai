@@ -10,17 +10,32 @@ type Msg = { id: string; role: "user" | "assistant"; content: string };
 const ERR_MARK = "[[STUDYMATE_ERROR]]";
 
 /** Rendu minimal et sûr : **gras**, retours à la ligne, mise en évidence des passages « hors cours ». */
+/** Gras **…** affiché en gras ; *…*, `…` et __…__ affichés sans leurs symboles. */
+function inline(text: string) {
+  return text
+    .split(/(\*\*[^*]+\*\*)/g)
+    .map((p, j) =>
+      p.startsWith("**") && p.endsWith("**") && p.length > 4
+        ? <strong key={j}>{p.slice(2, -2)}</strong>
+        : <Fragment key={j}>{p.replace(/__|`|(^|\s)\*(?=\S)|(?<=\S)\*(?=\s|$|[.,;:!?)])/g, "$1")}</Fragment>,
+    );
+}
+
+/** Réponse du tuteur : les symboles de mise en forme (###, ---, *, `) ne sont jamais affichés tels quels. */
 function Rich({ text }: { text: string }) {
   return (
     <>
-      {text.split("\n").map((line, i) => {
-        const warn = line.includes("⚠️");
-        const parts = line.split(/(\*\*[^*]+\*\*)/g).map((p, j) =>
-          p.startsWith("**") && p.endsWith("**") ? <strong key={j}>{p.slice(2, -2)}</strong> : <Fragment key={j}>{p}</Fragment>,
-        );
+      {text.split("\n").map((raw, i) => {
+        const line = raw.replace(/\s+$/, "");
+        if (/^\s*([-*_]\s*){3,}$/.test(line)) return <p key={i} className="h-2" />; // séparateur ---
+        const heading = line.match(/^\s*#{1,6}\s*(.*)$/);
+        if (heading) return heading[1].trim() ? <p key={i} className="mt-2 font-bold text-ink">{inline(heading[1].replace(/#+\s*$/, ""))}</p> : null;
+        const bullet = line.match(/^(\s*)[*•]\s+(.*)$/);
+        const content = bullet ? `${bullet[1]}- ${bullet[2]}` : line;
+        const warn = content.includes("⚠️");
         return (
-          <p key={i} className={`${line.trim() ? "" : "h-2"} ${warn ? "my-1 rounded-lg bg-amber-50 px-2 py-1 text-amber-900" : ""}`}>
-            {parts}
+          <p key={i} className={`${content.trim() ? "" : "h-2"} ${warn ? "my-1 rounded-lg bg-amber-50 px-2 py-1 text-amber-900" : ""}`}>
+            {inline(content)}
           </p>
         );
       })}

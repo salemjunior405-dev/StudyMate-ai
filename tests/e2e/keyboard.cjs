@@ -22,6 +22,16 @@ const assert = (c, m) => { if (!c) throw new Error("ÉCHEC : " + m); console.log
   await p.keyboard.press("Enter");
   await p.getByTestId("msg-assistant").first().waitFor();
   assert(true, "question envoyée au tuteur");
+  // mise en forme : aucun symbole ###, ---, * affiché
+  await p.getByRole("button", { name: "Écouter" }).last().waitFor(); // réponse précédente terminée
+  await p.route("**/api/ai/tutor", (r) => r.fulfill({ status: 200, contentType: "text/plain; charset=utf-8", body: "### La photosynthèse\nC'est un **processus** essentiel.\n---\n* Étape 1 : la *lumière*\n## Résumé\nFin." }));
+  await inp.fill("Résume");
+  await p.keyboard.press("Enter");
+  const last = p.getByTestId("msg-assistant").last();
+  await last.getByText("Fin.").waitFor({ timeout: 10000 });
+  const txt = await last.innerText();
+  assert(!/#|---|\*/.test(txt) && txt.includes("La photosynthèse") && txt.includes("processus") && txt.includes("lumière"), "réponse sans ###, --- ni * (texte conservé)");
+  await p.unroute("**/api/ai/tutor");
   await p.setViewportSize({ width: 412, height: 915 });
   await p.locator("body").click({ position: { x: 5, y: 5 } });
   await p.getByTestId("bottom-nav").waitFor();

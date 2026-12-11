@@ -199,3 +199,12 @@ describe("tuteur rapide : réflexion minimale", () => {
     expect(fastThinking("gemini-2.5-flash")).toEqual({ thinkingBudget: 0 });
   });
 });
+
+describe("tuteur rapide : choix du modèle", () => {
+  it("met les modèles flash-lite en premier", async () => {
+    const { rankTutorModels } = await import("@/lib/ai/gemini");
+    const r = rankTutorModels(["models/gemini-3-flash", "models/gemini-3-flash-lite", "models/gemini-2.5-flash", "models/gemini-2.5-flash-lite"]);
+    expect(r[0]).toBe("gemini-3-flash-lite");
+    expect(r.indexOf("gemini-3-flash")).toBeGreaterThan(r.indexOf("gemini-2.5-flash-lite"));
+  });
+});

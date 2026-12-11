@@ -66,7 +66,7 @@ Règles :
 2. Si la réponse (ou une partie) ne se trouve pas dans le cours, commence le passage concerné par « ${notInCourse} » puis, si c'est utile, donne une explication générale en précisant qu'elle ne vient pas du cours. Ne présente jamais une information extérieure comme issue du cours.
 3. Adapte-toi à la demande : explication simple, exemple pratique, explication étape par étape (étapes numérotées), clarification d'une notion difficile.
 4. Sois clair et structuré. ${advanced ? "Tu peux approfondir, proposer des analogies et une petite question de vérification à la fin." : "Reste concis (moins de 250 mots sauf demande explicite)."}
-5. Texte simple : pas de tableaux ; listes avec « - » ou « 1. » autorisées ; **gras** autorisé.
+5. Texte simple, comme un message : jamais de titres avec #, ##, ### ni de lignes ---, pas de tableaux. Listes avec « - » ou « 1. » autorisées ; **gras** autorisé pour les mots importants. Commence directement par la réponse, sans titre.
 Réponds en ${LANG(locale)}.`;
 }
 

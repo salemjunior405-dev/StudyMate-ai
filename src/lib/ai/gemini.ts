@@ -63,10 +63,18 @@ async function modelNames(): Promise<string[]> {
   return listed.names;
 }
 
-async function candidates(kind: "text" | "tts"): Promise<string[]> {
-  const forced = kind === "tts" ? process.env.GEMINI_TTS_MODEL : process.env.GEMINI_MODEL;
+type Kind = "text" | "tts" | "tutor";
+
+/** Tuteur : les modèles « flash-lite » d'abord (réponse la plus rapide), puis les « flash ». */
+export function rankTutorModels(names: string[]): string[] {
+  const r = rankModels(names);
+  return [...r.filter((m) => m.includes("flash-lite")), ...r.filter((m) => !m.includes("flash-lite"))];
+}
+
+async function candidates(kind: Kind): Promise<string[]> {
+  const forced = kind === "tts" ? process.env.GEMINI_TTS_MODEL : kind === "tutor" ? process.env.GEMINI_TUTOR_MODEL : process.env.GEMINI_MODEL;
   if (forced) return forced.split(",").map((m) => m.trim()).filter(Boolean);
-  const ranked = (kind === "tts" ? rankTtsModels : rankModels)(await modelNames());
+  const ranked = (kind === "tts" ? rankTtsModels : kind === "tutor" ? rankTutorModels : rankModels)(await modelNames());
   if (!ranked.length) throw new AIError("unavailable", `no ${kind} model available`);
   return ranked;
 }
@@ -78,7 +86,7 @@ const BUDGET_MS = 50_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Exécute `run` sur le premier modèle disponible ; bascule et réessaie tout seul en cas de saturation. */
-export async function withModels<T>(run: (model: string) => Promise<T>, kind: "text" | "tts" = "text", budgetMs = BUDGET_MS): Promise<T> {
+export async function withModels<T>(run: (model: string) => Promise<T>, kind: Kind = "text", budgetMs = BUDGET_MS): Promise<T> {
   const deadline = Date.now() + budgetMs;
   let lastErr: unknown;
   let wait = 1500;
@@ -205,7 +213,8 @@ export async function* streamTutor(opts: {
       { role: "user", parts: [{ text: opts.question }] },
     ];
     // Bascule de modèle possible tant que rien n'a été envoyé : on attend le premier morceau avant de répondre.
-    const { iter, first } = await withModels(async (model) => {
+    const t0 = Date.now();
+    const { iter, first, model: used } = await withModels(async (model) => {
       const config = { systemInstruction: `${opts.system}\n\n${courseBlock(opts.course)}`, maxOutputTokens: 8000 };
       let stream;
       try {
@@ -217,8 +226,9 @@ export async function* streamTutor(opts: {
       }
       const iter = stream[Symbol.asyncIterator]();
       const first = await iter.next();
-      return { iter, first };
-    });
+      return { iter, first, model };
+    }, "tutor");
+    console.log(`[tutor] ${used} : premier mot en ${Date.now() - t0} ms`);
     for (let r = first; !r.done; r = await iter.next()) {
       checkFinish(r.value);
       if (r.value.text) yield r.value.text;
