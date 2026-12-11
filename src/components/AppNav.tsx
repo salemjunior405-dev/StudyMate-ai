@@ -20,7 +20,10 @@ export function AppNav({ plan, name, email, expiresAt }: { plan: Plan; name: str
     { href: "/premium", label: t.nav.premium, icon: Crown },
     { href: "/profile", label: t.nav.profile, icon: User },
   ];
-  const active = (href: string) => path === href || (href !== "/dashboard" && href !== "/courses/new" && path.startsWith(href));
+  const [pending, setPending] = useState<string | null>(null);
+  useEffect(() => setPending(null), [path]);
+  const cur = pending ?? path;
+  const active = (href: string) => cur === href || (href !== "/dashboard" && href !== "/courses/new" && cur.startsWith(href));
   const planName = plan === "premium_annual" ? t.plans.annual : plan === "premium" ? t.plans.monthly : t.plans.free;
   const initials = (name || email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0]?.toUpperCase()).join("");
 
@@ -61,6 +64,8 @@ export function AppNav({ plan, name, email, expiresAt }: { plan: Plan; name: str
             <Link
               key={i.href}
               href={i.href}
+              prefetch
+              onClick={() => setPending(i.href)}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[0.95rem] font-semibold transition ${
                 active(i.href) ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-50 hover:text-ink"
               }`}
@@ -122,6 +127,8 @@ export function AppNav({ plan, name, email, expiresAt }: { plan: Plan; name: str
               <Link
                 key={i.href}
                 href={i.href}
+                prefetch
+                onClick={() => setPending(i.href)}
                 aria-current={active(i.href) ? "page" : undefined}
                 className={`flex flex-col items-center gap-1 pb-2 pt-2.5 text-[0.72rem] font-semibold ${active(i.href) ? "text-brand-700" : "text-slate-500"}`}
               >

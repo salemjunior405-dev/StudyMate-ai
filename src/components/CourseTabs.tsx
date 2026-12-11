@@ -1,12 +1,17 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { BookOpenText, FileText, Layers, ListChecks, MessageCircleQuestion } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 
 export function CourseTabs({ id }: { id: string }) {
   const { t } = useI18n();
   const path = usePathname();
+  // Onglet visé : il s'allume dès le toucher, sans attendre la fin du chargement.
+  const [pending, setPending] = useState<string | null>(null);
+  useEffect(() => setPending(null), [path]);
+  const current = pending ?? path;
   const base = `/courses/${id}`;
   const tabs = [
     { href: base, label: t.course.source, short: t.course.sourceShort, icon: FileText },
@@ -20,11 +25,13 @@ export function CourseTabs({ id }: { id: string }) {
     <nav aria-label={t.course.source}>
       <div className="grid grid-cols-5 gap-0.5 rounded-2xl bg-white p-1 shadow-soft ring-1 ring-slate-200 sm:inline-flex">
         {tabs.map((tab) => {
-          const on = path === tab.href;
+          const on = current === tab.href;
           return (
             <Link
               key={tab.href}
               href={tab.href}
+              prefetch
+              onClick={() => setPending(tab.href)}
               aria-current={on ? "page" : undefined}
               aria-label={tab.label}
               className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[0.7rem] font-semibold transition sm:flex-1 sm:flex-row sm:gap-2 sm:whitespace-nowrap sm:px-4 sm:py-2.5 sm:text-[0.95rem] ${

@@ -7,6 +7,8 @@ type Guide = "inapp";
 
 /** Application Android (APK signé, qui ouvre ScolarIA en plein écran). */
 export const APK_URL = "/download/ScolarIA.apk";
+/** Domaine sans « liens d'application » (voir mise à jour depuis l'appli 2.0). */
+const APK_HOST = "studymate-rw.vercel.app";
 
 function detect(): { ios: boolean; inApp: boolean } {
   const ua = navigator.userAgent;
@@ -23,6 +25,8 @@ export function InstallApp({ variant = "light", card, heading, headingClass }: {
   const [guide, setGuide] = useState<Guide | null>(null);
   const [done, setDone] = useState(false);
   const [oldApp, setOldApp] = useState(false);
+  const [manual, setManual] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const standalone =
@@ -40,14 +44,46 @@ export function InstallApp({ variant = "light", card, heading, headingClass }: {
 
   if (oldApp && card) {
     // L'appli 2.0 ne télécharge rien elle-même : le lien ouvre le téléchargement dans Chrome.
-    const viaChrome = `googlechrome://navigate?url=${encodeURIComponent(location.origin + APK_URL)}`;
+    // Adresse d'un ancien domaine du site : scolaria-rw.vercel.app est réservée à l'appli (liens d'application),
+    // Android renverrait le lien vers l'appli au lieu de laisser Chrome télécharger.
+    const viaChrome = `googlechrome://navigate?url=${encodeURIComponent(`https://${APK_HOST}${APK_URL}`)}`;
+    const short = `${location.host}/apk`;
+    const tryChrome = () => {
+      // Chrome ne s'est pas ouvert (page toujours affichée) : marche à suivre manuelle
+      const timer = setTimeout(() => { if (document.visibilityState === "visible") setManual(true); }, 2000);
+      document.addEventListener("visibilitychange", () => clearTimeout(timer), { once: true });
+    };
     return (
       <section className="card flex flex-col gap-3 bg-brand-50 ring-brand-200 sm:flex-row sm:items-center sm:justify-between" data-testid="app-update">
         <div>
           <h2 className="font-bold text-brand-900">{t.install.updateTitle}</h2>
           <p className="mt-1 text-sm text-brand-800">{t.install.updateText}</p>
         </div>
-        <a href={viaChrome} className="btn-primary shrink-0 px-5"><Download className="h-5 w-5" aria-hidden /> {t.install.update}</a>
+        <a href={viaChrome} onClick={tryChrome} className="btn-primary shrink-0 px-5" data-testid="app-update-btn"><Download className="h-5 w-5" aria-hidden /> {t.install.update}</a>
+        {manual && (
+          <div role="dialog" aria-modal="true" aria-labelledby="manual-title" className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 p-3 sm:items-center" onClick={() => setManual(false)} data-testid="app-update-manual">
+            <div className="w-full max-w-md rounded-3xl bg-white p-6 text-slate-900 shadow-lift" onClick={(e) => e.stopPropagation()}>
+              <h2 id="manual-title" className="text-xl font-extrabold">{t.install.manualTitle}</h2>
+              <ol className="mt-4 space-y-3">
+                {[t.install.m1, t.install.m2, t.install.m3].map((s, i) => (
+                  <li key={i} className="flex gap-3">
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{i + 1}</span>
+                    <div className="min-w-0 pt-0.5">
+                      {s}
+                      {i === 1 && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <code dir="ltr" className="min-w-0 flex-1 select-all truncate rounded-lg bg-slate-100 px-3 py-2 font-mono text-sm">{short}</code>
+                          <button type="button" className="btn-secondary min-h-0 px-3 py-2 text-sm" onClick={() => navigator.clipboard?.writeText(short).then(() => setCopied(true), () => undefined)}>{copied ? t.install.copied : t.install.copy}</button>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <button type="button" className="btn-primary mt-5 w-full" onClick={() => setManual(false)}>{t.install.ok}</button>
+            </div>
+          </div>
+        )}
       </section>
     );
   }

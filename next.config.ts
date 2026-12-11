@@ -17,6 +17,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/tts": ["./voices/**/*", "./node_modules/sherpa-onnx-node/**/*", "./node_modules/sherpa-onnx-linux-x64/**/*"],
   },
+  // adresse courte à taper dans Chrome pour télécharger l'application
+  async redirects() {
+    return [{ source: "/apk", destination: "/download/ScolarIA.apk", permanent: false }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

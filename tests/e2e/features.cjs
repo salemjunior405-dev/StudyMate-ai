@@ -88,9 +88,36 @@ const assert = (c, m) => { if (!c) throw new Error("ÉCHEC : " + m); console.log
     await p.waitForTimeout(800);
     const shown = (await p.getByTestId("app-update").count()) > 0;
     assert(shown === expect, `${ua} : invitation ${expect ? "affichée" : "absente"}`);
-    if (expect) assert((await p.getByTestId("app-update").locator("a").getAttribute("href")).startsWith("googlechrome://navigate?url="), "le bouton ouvre le téléchargement dans Chrome");
+    if (expect) {
+      const btn = p.getByTestId("app-update-btn");
+      const href = await btn.getAttribute("href");
+      assert(href.startsWith("googlechrome://navigate?url=") && decodeURIComponent(href).includes("https://studymate-rw.vercel.app/download/ScolarIA.apk"), "le bouton ouvre le téléchargement dans Chrome, hors du domaine lié à l'application");
+      // Ici Chrome ne s'ouvre pas (la page reste visible) : la marche à suivre manuelle doit apparaître.
+      await p.evaluate(() => document.querySelector('[data-testid="app-update-btn"]').addEventListener("click", (e) => e.preventDefault()));
+      await btn.click();
+      await p.getByTestId("app-update-manual").waitFor({ timeout: 5000 });
+      assert((await p.getByTestId("app-update-manual").textContent()).includes("/apk"), "adresse courte /apk affichée si Chrome ne s'ouvre pas");
+      const r = await p.request.get(BASE + "/apk", { maxRedirects: 0 });
+      assert([307, 308].includes(r.status()) && r.headers()["location"].endsWith("/download/ScolarIA.apk"), "/apk redirige vers l'APK");
+    }
     await c.close();
   }
+
+  console.log("Onglets : pas de barre de chargement en haut, onglet allumé tout de suite");
+  await page.goto(courseUrl);
+  await page.evaluate(() => {
+    window.__bars = 0;
+    new MutationObserver(() => {
+      for (const el of document.body.querySelectorAll("body > div, body > span"))
+        if (getComputedStyle(el).position === "fixed" && el.getBoundingClientRect().top <= 1 && el.getBoundingClientRect().height <= 6 && el.getBoundingClientRect().width > 0) window.__bars++;
+    }).observe(document.body, { childList: true, subtree: true, attributes: true });
+  });
+  await page.getByRole("link", { name: /Quiz/ }).first().click();
+  const lit = await page.getByRole("link", { name: /Quiz/ }).first().getAttribute("aria-current");
+  assert(lit === "page", "l'onglet Quiz s'allume dès le toucher");
+  await page.waitForURL(/\/quiz$/);
+  await page.waitForTimeout(500);
+  assert((await page.evaluate(() => window.__bars)) === 0, "aucune barre de progression en haut de l'écran");
 
   assert(errors.length === 0, "aucune erreur JavaScript : " + errors.join(" | "));
   await browser.close();

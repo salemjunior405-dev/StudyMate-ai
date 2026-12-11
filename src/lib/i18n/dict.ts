@@ -154,6 +154,7 @@ const fr = {
     inappTitle: "Ouvre d'abord le site dans ton navigateur", w1: "Tu es dans le navigateur d'une autre appli (WhatsApp, Snapchat…). Touche le menu", w2: "Choisis « Ouvrir dans Chrome » (ou « Ouvrir dans le navigateur » ; sur iPhone : Safari).", w3: "Puis touche à nouveau « Télécharger l'application ».",
     note: "Application officielle ScolarIA, gratuite.", ok: "J'ai compris", close: "Fermer",
     updateTitle: "Nouvelle version de l'application", updateText: "Mets à jour ScolarIA pour télécharger tes résumés en PowerPoint. Tes cours et ton compte sont conservés.", update: "Mettre à jour",
+    manualTitle: "Mettre à jour depuis Chrome", m1: "Ouvre l'application Chrome.", m2: "Dans la barre d'adresse, colle (ou tape) cette adresse :", m3: "Le téléchargement démarre : ouvre le fichier puis touche « Mettre à jour ». Tes cours et ton compte sont conservés.", copy: "Copier", copied: "Copié",
   },
   lock: {
     title: "Verrouillage par empreinte", desc: "Protège ton compte : ScolarIA demande ton empreinte, ton visage ou le code de ton téléphone à l'ouverture et après 30 minutes sans utilisation.",
@@ -334,6 +335,7 @@ const en: Dict = {
     inappTitle: "First open the site in your browser", w1: "You're in another app's browser (WhatsApp, Snapchat…). Tap the menu", w2: "Choose \"Open in Chrome\" (or \"Open in browser\"; on iPhone: Safari).", w3: "Then tap \"Download the app\" again.",
     note: "Official ScolarIA app, free.", ok: "Got it", close: "Close",
     updateTitle: "New version of the app", updateText: "Update ScolarIA to download your summaries as PowerPoint. Your courses and account are kept.", update: "Update",
+    manualTitle: "Update from Chrome", m1: "Open the Chrome app.", m2: "In the address bar, paste (or type) this address:", m3: "The download starts: open the file, then tap \"Update\". Your courses and account are kept.", copy: "Copy", copied: "Copied",
   },
   lock: {
     title: "Fingerprint lock", desc: "Protect your account: ScolarIA asks for your fingerprint, face or phone passcode when you open it and after 30 minutes of inactivity.",
