@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Pause, Play, Square, Volume2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { UpgradeLink } from "@/components/ui";
+import { chunkText, planChunks } from "@/lib/chunks";
+export { chunkText, planChunks };
 
 /**
  * Lecture à voix haute.
@@ -13,28 +15,9 @@ import { UpgradeLink } from "@/components/ui";
  */
 const RATES = [1, 1.25, 1.5, 0.85];
 let activeOwner: symbol | null = null;
+let warmed = false;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((f) => f());
-
-/** Découpe en passages (phrases entières). */
-export function chunkText(text: string, max = 220): string[] {
-  const clean = text.replace(/\*\*|__|`|#+\s*|^\s*([-*_]\s*){3,}$/gm, "").replace(/\s+/g, " ").trim();
-  const sentences = clean.match(/[^.!?;:…]+[.!?;:…]*\s*/g) ?? [clean];
-  const out: string[] = [];
-  let cur = "";
-  for (const raw of sentences) {
-    const s = raw.trim();
-    if (!s) continue;
-    if (s.length > max) {
-      if (cur) { out.push(cur); cur = ""; }
-      for (let i = 0; i < s.length; i += max) out.push(s.slice(i, i + max));
-      continue;
-    }
-    if ((cur + " " + s).trim().length > max) { out.push(cur); cur = s; } else cur = (cur + " " + s).trim();
-  }
-  if (cur) out.push(cur);
-  return out;
-}
 
 function pickVoice(lang: string) {
   const voices = window.speechSynthesis?.getVoices() ?? [];
@@ -77,6 +60,13 @@ export function ListenButton({ text, compact, autoPlay, className = "" }: { text
       listeners.delete(onOther);
       if (activeOwner === owner) { hardStop(); activeOwner = null; }
     };
+  }, []);
+
+  // Prépare le serveur de voix dès l'affichage du bouton (chargement du modèle) : le 1er « Écouter » démarre plus vite
+  useEffect(() => {
+    if (warmed) return;
+    warmed = true;
+    fetch("/api/tts", { method: "GET" }).catch(() => undefined);
   }, []);
 
   // Lecture automatique (cartes mémoire) : démarre dès l'affichage du texte
@@ -130,7 +120,9 @@ export function ListenButton({ text, compact, autoPlay, className = "" }: { text
       return fallbackToDevice(i, myRun, (e as Error).message === "voiceQuota" ? t.audio.quotaFallback : t.audio.fallback);
     }
     if (myRun !== run.current) return;
-    if (i + 1 < chunks.current.length) fetchChunk(i + 1).catch(() => undefined); // prépare la suite
+    // prépare les deux passages suivants pendant la lecture : ils sont déjà sur le téléphone quand il le faut
+    for (const k of [i + 1, i + 2]) if (k < chunks.current.length) fetchChunk(k).catch(() => undefined);
+    // un seul lecteur réutilisé (sur iPhone, un nouveau lecteur sans geste de l'utilisateur peut être bloqué)
     const a = (audioEl.current ??= new Audio());
     a.src = url;
     a.playbackRate = rateRef.current;
@@ -171,10 +163,10 @@ export function ListenButton({ text, compact, autoPlay, className = "" }: { text
     cache.current.clear();
     setNote(null);
     mode.current = "natural";
-    // premier passage court : le son démarre vite, la suite est préparée pendant l'écoute
-    const [first = "", ...rest] = chunkText(text, 200);
-    chunks.current = [first, ...chunkText(rest.join(" "), 600)].filter(Boolean);
+    chunks.current = planChunks(text);
     setState("loading");
+    fetchChunk(0).catch(() => undefined); // 1er passage demandé en premier (priorité)
+    if (chunks.current.length > 1) fetchChunk(1).catch(() => undefined); // 2e passage en parallèle : pas de blanc après le titre
     playNatural(0, myRun);
   }
 

@@ -5,9 +5,12 @@ import { Mp3Encoder } from "@breezystack/lamejs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AIError } from "./errors";
 import { withModels } from "./gemini";
+import { piperAvailable, piperVoice, synthesizePiper } from "./piper";
+import { after } from "next/server";
 
 /**
- * Voix naturelle : synthèse vocale Gemini, encodée en MP3 (≈ 8 Ko/s, léger en données mobiles),
+ * Voix naturelle : en français, voix d'homme Piper générée sur notre serveur (illimitée, rapide) ;
+ * en anglais, synthèse vocale Gemini. Encodée en MP3 (≈ 8 Ko/s, léger en données mobiles),
  * mise en cache dans un bucket privé : un même passage n'est généré (et décompté) qu'une seule fois.
  */
 export const TTS_MAX_CHARS = 700;
@@ -17,10 +20,11 @@ const ai = () => (client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KE
 // « Charon » : voix d'homme posée, ton explicatif (catalogue Gemini TTS). Modifiable avec GEMINI_TTS_VOICE.
 const voice = () => process.env.GEMINI_TTS_VOICE || "Charon";
 
-export const ttsAvailable = () => Boolean(process.env.GEMINI_API_KEY);
+export const ttsAvailable = (locale: "fr" | "en" = "fr") => piperAvailable(locale) || Boolean(process.env.GEMINI_API_KEY);
 
 export function cacheKey(text: string, locale: "fr" | "en") {
-  return createHash("sha256").update(`v4|${voice()}|${locale}|${text}`).digest("hex") + ".mp3";
+  const v = piperAvailable(locale) ? `piper:${piperVoice()}` : voice();
+  return createHash("sha256").update(`v5|${v}|${locale}|${text}`).digest("hex") + ".mp3";
 }
 
 /**
@@ -128,7 +132,10 @@ export function cleanPcm(input: Int16Array, rate: number): Int16Array {
 export function pcmToMp3(pcm: Buffer, sampleRate: number): Buffer {
   const aligned = new Uint8Array(pcm.byteLength - (pcm.byteLength % 2)); // copie alignée (Int16Array exige un décalage pair)
   aligned.set(pcm.subarray(0, aligned.byteLength));
-  const samples = cleanPcm(denoisePcm(new Int16Array(aligned.buffer), sampleRate), sampleRate);
+  return encodeMp3(cleanPcm(denoisePcm(new Int16Array(aligned.buffer), sampleRate), sampleRate), sampleRate);
+}
+
+function encodeMp3(samples: Int16Array, sampleRate: number): Buffer {
   const enc = new Mp3Encoder(1, sampleRate, 96); // 96 kb/s : moins d'artefacts de compression sur la voix
   const parts: Uint8Array[] = [];
   for (let i = 0; i < samples.length; i += 1152 * 20) parts.push(enc.encodeBuffer(samples.subarray(i, i + 1152 * 20)));
@@ -141,7 +148,24 @@ export async function cachedAudio(key: string): Promise<Buffer | null> {
   return data ? Buffer.from(await data.arrayBuffer()) : null;
 }
 
-export async function synthesize(text: string, _locale: "fr" | "en", key: string): Promise<Buffer> {
+/** Mise en cache sans faire attendre l'étudiant (envoi après la réponse). */
+function store(key: string, mp3: Buffer) {
+  const up = () => createAdminClient().storage.from(BUCKET).upload(key, mp3, { contentType: "audio/mpeg", upsert: true }).then(() => undefined, () => undefined);
+  try { after(up); } catch { void up(); }
+}
+
+export async function synthesize(text: string, locale: "fr" | "en", key: string): Promise<Buffer> {
+  if (piperAvailable(locale)) {
+    try {
+      const { pcm, rate } = synthesizePiper(text);
+      const mp3 = encodeMp3(cleanPcm(pcm, rate), rate); // voix déjà propre : pas de porte de bruit
+      store(key, mp3);
+      return mp3;
+    } catch (e) {
+      console.error("[tts] piper", e);
+      if (!process.env.GEMINI_API_KEY) throw new AIError("unavailable", "piper failed");
+    }
+  }
   type Part = { inlineData?: { data?: string; mimeType?: string } };
   const r = await withModels(
     (model) =>
@@ -158,6 +182,6 @@ export async function synthesize(text: string, _locale: "fr" | "en", key: string
   if (!part?.inlineData?.data) throw new AIError("unavailable", "no audio in response");
   const rate = Number(part.inlineData.mimeType?.match(/rate=(\d+)/)?.[1] ?? 24000);
   const mp3 = pcmToMp3(Buffer.from(part.inlineData.data, "base64"), rate);
-  await createAdminClient().storage.from(BUCKET).upload(key, mp3, { contentType: "audio/mpeg", upsert: true }).catch(() => undefined);
+  store(key, mp3);
   return mp3;
 }

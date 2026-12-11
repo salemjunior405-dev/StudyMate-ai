@@ -12,6 +12,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // voix Piper : module natif + modèle de voix embarqués avec la fonction /api/tts
+  serverExternalPackages: ["sherpa-onnx-node"],
+  outputFileTracingIncludes: {
+    "/api/tts": ["./voices/**/*", "./node_modules/sherpa-onnx-node/**/*", "./node_modules/sherpa-onnx-linux-x64/**/*"],
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

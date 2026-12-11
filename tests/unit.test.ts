@@ -118,7 +118,7 @@ describe("voix naturelle : requête envoyée à Google", () => {
     }) as typeof fetch;
     try {
       const { synthesize, cacheKey } = await import("@/lib/ai/tts");
-      const mp3 = await synthesize("Bonjour à tous.", "fr", cacheKey("Bonjour à tous.", "fr"));
+      const mp3 = await synthesize("Hello everyone.", "en", cacheKey("Hello everyone.", "en")); // anglais : voix Gemini
       expect(calls[0].url).toContain("/v1beta/models/gemini-tts-test:generateContent");
       const cfg = calls[0].body.generationConfig as { responseModalities: string[]; speechConfig: unknown };
       expect(cfg.responseModalities).toEqual(["AUDIO"]);
@@ -126,7 +126,7 @@ describe("voix naturelle : requête envoyée à Google", () => {
       // le texte SEUL est envoyé : aucune consigne qui serait lue à voix haute avant le contenu
       const contents = calls[0].body.contents as { parts: { text: string }[] }[];
       expect(contents).toHaveLength(1);
-      expect(contents[0].parts).toEqual([{ text: "Bonjour à tous." }]);
+      expect(contents[0].parts).toEqual([{ text: "Hello everyone." }]);
       expect(mp3.length).toBeGreaterThan(500);
       expect(mp3[0] === 0xff || mp3.subarray(0, 3).toString() === "ID3").toBe(true);
     } finally {
@@ -206,5 +206,30 @@ describe("tuteur rapide : choix du modèle", () => {
     const r = rankTutorModels(["models/gemini-3-flash", "models/gemini-3-flash-lite", "models/gemini-2.5-flash", "models/gemini-2.5-flash-lite"]);
     expect(r[0]).toBe("gemini-3-flash-lite");
     expect(r.indexOf("gemini-3-flash")).toBeGreaterThan(r.indexOf("gemini-2.5-flash-lite"));
+  });
+});
+
+describe("voix d'homme Piper (serveur, illimitée)", () => {
+  it("génère un MP3 en français rapidement, sans appel à Google", async () => {
+    const { synthesize, cacheKey } = await import("@/lib/ai/tts");
+    const text = "La photosynthèse transforme la lumière du soleil en énergie chimique.";
+    const t0 = Date.now();
+    const mp3 = await synthesize(text, "fr", cacheKey(text, "fr"));
+    const ms = Date.now() - t0;
+    expect(mp3.length).toBeGreaterThan(10_000); // ≈ 4 s de parole
+    expect(mp3[0] === 0xff || mp3.subarray(0, 3).toString() === "ID3").toBe(true);
+    expect(ms).toBeLessThan(8000); // chargement du modèle compris
+    const t1 = Date.now();
+    await synthesize("Elle se déroule dans les chloroplastes.", "fr", cacheKey("x", "fr"));
+    expect(Date.now() - t1).toBeLessThan(1500); // modèle déjà chargé : quasi instantané
+  }, 30_000);
+
+  it("plan de lecture : 1er passage court, puis de plus en plus long, sans couper de mot", async () => {
+    const { planChunks } = await import("@/lib/chunks");
+    const text = "Les indépendances africaines\nEntre 1956 et 1975, la plupart des pays africains accèdent à l'indépendance. " + "Le Rwanda devient indépendant le 1er juillet 1962, après une longue période de domination coloniale belge. ".repeat(8);
+    const c = planChunks(text);
+    expect(c[0].length).toBeLessThanOrEqual(120);
+    expect(c[1].length).toBeLessThanOrEqual(260);
+    expect(c.join(" ").replace(/\s+/g, " ")).toBe(text.replace(/\s+/g, " ").trim());
   });
 });

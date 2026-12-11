@@ -5,6 +5,7 @@ import { consumeCredit, refundCredit } from "@/lib/quota";
 import { AIError } from "@/lib/ai/errors";
 import { cacheKey, cachedAudio, pcmToMp3, synthesize, TTS_MAX_CHARS, ttsAvailable } from "@/lib/ai/tts";
 import { env } from "@/lib/env";
+import { warmPiper } from "@/lib/ai/piper";
 import { voiceSecondsFor } from "@/lib/plans";
 
 export const maxDuration = 60;
@@ -16,11 +17,11 @@ const audio = (buf: Buffer) =>
 export async function POST(req: Request) {
   const ctx = await requireUser();
   if (ctx instanceof NextResponse) return ctx;
-  if (!ttsAvailable() && !env.aiMock()) return NextResponse.json({ error: "voiceUnavailable" }, { status: 503 });
   const body = await req.json().catch(() => null);
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   const locale = body?.locale === "en" ? "en" : "fr";
   if (!text || text.length > TTS_MAX_CHARS) return apiError("badRequest", 400);
+  if (!ttsAvailable(locale) && !env.aiMock()) return NextResponse.json({ error: "voiceUnavailable" }, { status: 503 });
 
   if (env.aiMock()) {
     // Tests locaux : un bip court, décompté comme une vraie lecture (sans appel externe).
@@ -45,4 +46,12 @@ export async function POST(req: Request) {
     const limited = (e instanceof GeminiApiError && e.status === 429) || (e instanceof AIError && e.code === "rate_limited");
     return NextResponse.json({ error: limited ? "voiceBusy" : "voiceUnavailable" }, { status: limited ? 429 : 503 });
   }
+}
+
+/** Préchauffage : charge le modèle de voix en mémoire (appelé à l'affichage d'un bouton « Écouter »). Ne génère rien. */
+export async function GET() {
+  if (!env.aiMock()) {
+    try { warmPiper(); } catch (e) { console.error("[tts] warm", e); }
+  }
+  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }

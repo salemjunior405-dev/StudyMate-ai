@@ -57,7 +57,7 @@ const fakeSpeech = () => {
 
   console.log("Voix naturelle (serveur) sur le résumé");
   const ttsCalls = [];
-  page.on("request", (r) => { if (r.url().endsWith("/api/tts")) ttsCalls.push(JSON.parse(r.postData() || "{}")); });
+  page.on("request", (r) => { if (r.url().endsWith("/api/tts") && r.method() === "POST") ttsCalls.push(JSON.parse(r.postData() || "{}")); });
   await page.goto(courseUrl + "/summary");
   await page.getByRole("button", { name: "Générer" }).click();
   await page.getByTestId("summary").waitFor();
@@ -102,12 +102,12 @@ const fakeSpeech = () => {
   await card.click();
   await page.waitForTimeout(800);
   assert(await card.evaluate((el) => !!el.querySelector(".flipped")), "toucher la carte la retourne");
-  assert(ttsCalls.length === 1 && ttsCalls[0].text === back, "verso lu automatiquement (seulement le texte affiché)");
+  assert(ttsCalls.length >= 1 && ttsCalls.map((c) => c.text).join(" ") === back, "verso lu automatiquement (seulement le texte affiché)");
   await page.screenshot({ path: `${SHOTS}/42-flashcard-auto.png` });
   ttsCalls.length = 0;
   await card.click();
   await page.waitForTimeout(800);
-  assert(ttsCalls.length === 1 && ttsCalls[0].text === front, "retourner à nouveau → recto relu");
+  assert(ttsCalls.length >= 1 && ttsCalls.map((c) => c.text).join(" ") === front, "retourner à nouveau → recto relu");
   ttsCalls.length = 0;
   await page.getByRole("button", { name: "Suivante" }).click();
   await page.waitForTimeout(800);
