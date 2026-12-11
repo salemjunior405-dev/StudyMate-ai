@@ -1,4 +1,5 @@
 "use client";
+import { LOCALES, LOCALE_NAMES, type Locale } from "@/lib/i18n/dict";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useI18n, setLocaleCookie } from "@/lib/i18n/client";
@@ -22,7 +23,7 @@ export function ProfileForm({ email, initial }: { email: string; initial: { full
     if (!user) return setError(t.err.generic);
     const { error } = await supabase.from("profiles").update({ full_name: form.full_name.trim().slice(0, 120), study_level: form.study_level, locale: form.locale }).eq("id", user.id);
     if (error) return setError(t.err.generic);
-    setLocaleCookie(form.locale as "fr" | "en");
+    setLocaleCookie(form.locale as Locale);
     setSaved(true);
     router.refresh();
   }
@@ -48,8 +49,7 @@ export function ProfileForm({ email, initial }: { email: string; initial: { full
         <div>
           <label className="label" htmlFor="lang">{t.prof.language}</label>
           <select id="lang" className="input" value={form.locale} onChange={(e) => setForm({ ...form, locale: e.target.value })}>
-            <option value="fr">Français</option>
-            <option value="en">English</option>
+            {LOCALES.map((l) => <option key={l} value={l}>{LOCALE_NAMES[l]}</option>)}
           </select>
         </div>
         <ErrorBox message={error} />

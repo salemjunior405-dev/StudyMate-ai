@@ -111,7 +111,7 @@ export function QuizPlayer({ courseId, initial, attempts: initialAttempts }: { c
               <ListenButton compact className="mt-2" text={`${q.question} ${t.quiz.correct} : ${q.options[q.correct_index]}. ${t.quiz.explanation} : ${q.explanation}`} />
               <p className="mt-2 flex gap-1.5 text-xs italic text-slate-500">
                 <Quote className="h-3 w-3 shrink-0" aria-hidden />
-                <span>{t.quiz.fromCourse} : « {q.source_quote} »{!q.verified && <span className="ml-1 not-italic text-amber-700">— {t.quiz.unverified}</span>}</span>
+                <span>{t.quiz.fromCourse} : « {q.source_quote} »{!q.verified && <span className="ms-1 not-italic text-amber-700">— {t.quiz.unverified}</span>}</span>
               </p>
             </div>
           );
@@ -140,9 +140,9 @@ export function QuizPlayer({ courseId, initial, attempts: initialAttempts }: { c
               role="radio"
               aria-checked={answers[current] === j}
               onClick={() => setAnswers((a) => a.map((v, k) => (k === current ? j : v)))}
-              className={`w-full rounded-xl px-4 py-3 text-left text-sm ring-1 transition ${answers[current] === j ? "bg-brand-50 font-semibold text-brand-800 ring-2 ring-brand-500" : "bg-white ring-slate-200 hover:bg-slate-50"}`}
+              className={`w-full rounded-xl px-4 py-3 text-start text-sm ring-1 transition ${answers[current] === j ? "bg-brand-50 font-semibold text-brand-800 ring-2 ring-brand-500" : "bg-white ring-slate-200 hover:bg-slate-50"}`}
             >
-              <span className="mr-2 font-bold text-brand-600">{String.fromCharCode(65 + j)}.</span>{o}
+              <span className="me-2 font-bold text-brand-600">{String.fromCharCode(65 + j)}.</span>{o}
             </button>
           ))}
         </div>

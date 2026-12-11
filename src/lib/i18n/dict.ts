@@ -1,4 +1,6 @@
-export const LOCALES = ["fr", "en"] as const;
+import { ar } from "./ar";
+
+export const LOCALES = ["fr", "en", "ar"] as const;
 export type Locale = (typeof LOCALES)[number];
 
 const fr = {
@@ -11,7 +13,6 @@ const fr = {
     f2: "Quiz corrigé", f2d: "10 QCM avec explications et score automatique.",
     f3: "Flashcards", f3d: "Révise recto/verso et marque les cartes difficiles.",
     f4: "Tuteur IA", f4d: "Pose tes questions : il signale ce qui n'est pas dans ton cours.",
-    install: "Installe l'application sur ton téléphone Android depuis le menu du navigateur → « Ajouter à l'écran d'accueil ».",
   },
   auth: {
     email: "Adresse e-mail", password: "Mot de passe", fullName: "Nom complet",
@@ -38,7 +39,7 @@ const fr = {
     navFeatures: "Fonctionnalités", navHow: "Comment ça marche", navPricing: "Tarifs", navFaq: "FAQ", start: "Commencer",
     badge: "Assistant d'étude IA pour étudiants",
     seePricing: "Voir les tarifs",
-    trust1: "20 générations IA offertes chaque mois", trust2: "Sans carte bancaire", trust3: "Français & anglais",
+    trust1: "20 générations IA offertes chaque mois", trust2: "Sans carte bancaire", trust3: "Français, anglais & arabe",
     mockSummary: "Résumé", mockKey: "Points clés", mockQuiz: "Quiz · Question 3 sur 10", mockAll: "Toutes les filières",
     demos: [
       { subject: "Économie", title: "L'inflation", overview: "L'inflation est la hausse générale et durable des prix : elle réduit le pouvoir d'achat de la monnaie.", k1: "Mesurée par l'indice des prix à la consommation (IPC)", k2: "Freinée par la hausse des taux d'intérêt", q: "Quel outil la banque centrale utilise-t-elle contre l'inflation ?", a1: "La hausse des taux d'intérêt", a2: "La baisse des impôts" },
@@ -105,6 +106,8 @@ const fr = {
   sum: {
     overview: "Vue d'ensemble", essentials: "Notions essentielles", definitions: "Définitions", keyPoints: "Points importants",
     gaps: "Limites du cours", none: "Aucun résumé pour ce cours.",
+    tables: "Tableaux du cours", pptx: "Télécharger en PowerPoint", pptxBusy: "Préparation de la présentation…", pptxError: "La présentation n'a pas pu être créée. Réessaie.",
+    slideSummary: "Résumé de cours", slideMore: "suite",
   },
   quiz: {
     none: "Aucun quiz pour ce cours.", question: "Question", of: "sur", next: "Suivante", prev: "Précédente",
@@ -148,17 +151,9 @@ const fr = {
   install: {
     title: "Installe l'application", text: "Gratuit, sans Play Store ni App Store : ScolarIA s'ajoute à ton écran d'accueil et s'ouvre en un geste, comme une vraie appli.",
     download: "Télécharger", done: "Application installée : retrouve ScolarIA sur ton écran d'accueil.",
-    androidTitle: "Installer sur Android", a1: "Dans Chrome, touche le menu en haut à droite", a2: "Choisis « Installer et créer un raccourci » (nouveau menu de Chrome), « Installer l'application » ou « Ajouter à l'écran d'accueil ». Chrome en anglais : « Install and create shortcut », « Install app » ou « Add to Home screen ». Fais défiler le menu dans les deux sens : l'option peut être en haut.", a3: "Confirme avec « Installer » : l'icône ScolarIA apparaît sur ton écran.", a4: "Aucune de ces options dans le menu ? Regarde en haut à gauche : si tu vois une croix ✕, le lien s'est ouvert dans un aperçu (depuis WhatsApp, Gmail, Google…). Touche ⋮ puis « Ouvrir dans Chrome », et recommence. Si l'appli est déjà installée, le menu affiche « Ouvrir l'application » à la place.",
     inappTitle: "Ouvre d'abord le site dans ton navigateur", w1: "Tu es dans le navigateur d'une autre appli (WhatsApp, Snapchat…). Touche le menu", w2: "Choisis « Ouvrir dans Chrome » (ou « Ouvrir dans le navigateur » ; sur iPhone : Safari).", w3: "Puis touche à nouveau « Télécharger l'application ».",
-    note: "Rien à payer, aucun fichier à télécharger : l'application se met à jour toute seule.", ok: "J'ai compris", close: "Fermer",
-    now: "Installer maintenant",
-    apkTitle: "Installer ScolarIA sur Android",
-    k1: "Le téléchargement de ScolarIA.apk (1 Mo) démarre. Attends qu'il se termine.",
-    k2: "Touche « Ouvrir » dans la notification de téléchargement (ou Fichiers → Téléchargements → ScolarIA.apk).",
-    k3: "Si Android le demande, touche « Paramètres » et active « Autoriser cette source » pour Chrome, puis reviens.",
-    k4: "Touche « Installer ». Si Play Protect affiche un avertissement, touche « Plus de détails » puis « Installer quand même ».",
-    apkNote: "Application officielle ScolarIA, gratuite. Elle n'est pas sur le Play Store, d'où l'avertissement d'Android. Elle se met à jour toute seule.",
-    again: "Relancer le téléchargement", other: "Installer sans télécharger",
+    note: "Application officielle ScolarIA, gratuite.", ok: "J'ai compris", close: "Fermer",
+    updateTitle: "Nouvelle version de l'application", updateText: "Mets à jour ScolarIA pour télécharger tes résumés en PowerPoint. Tes cours et ton compte sont conservés.", update: "Mettre à jour",
   },
   lock: {
     title: "Verrouillage par empreinte", desc: "Protège ton compte : ScolarIA demande ton empreinte, ton visage ou le code de ton téléphone à l'ouverture et après 30 minutes sans utilisation.",
@@ -198,7 +193,6 @@ const en: Dict = {
     f2: "Corrected quiz", f2d: "10 multiple-choice questions with explanations and automatic scoring.",
     f3: "Flashcards", f3d: "Review front/back and flag the hard ones.",
     f4: "AI tutor", f4d: "Ask questions: it tells you when something isn't in your course.",
-    install: "Install the app on your Android phone from the browser menu → “Add to Home screen”.",
   },
   auth: {
     email: "Email address", password: "Password", fullName: "Full name",
@@ -225,7 +219,7 @@ const en: Dict = {
     navFeatures: "Features", navHow: "How it works", navPricing: "Pricing", navFaq: "FAQ", start: "Get started",
     badge: "AI study assistant for students",
     seePricing: "See pricing",
-    trust1: "20 free AI generations every month", trust2: "No credit card", trust3: "French & English",
+    trust1: "20 free AI generations every month", trust2: "No credit card", trust3: "French, English & Arabic",
     mockSummary: "Summary", mockKey: "Key points", mockQuiz: "Quiz · Question 3 of 10", mockAll: "Every field of study",
     demos: [
       { subject: "Economics", title: "Inflation", overview: "Inflation is a general, lasting rise in prices: it reduces the purchasing power of money.", k1: "Measured by the consumer price index (CPI)", k2: "Curbed by raising interest rates", q: "Which tool does the central bank use against inflation?", a1: "Raising interest rates", a2: "Cutting taxes" },
@@ -292,6 +286,8 @@ const en: Dict = {
   sum: {
     overview: "Overview", essentials: "Key concepts", definitions: "Definitions", keyPoints: "Important points",
     gaps: "Course limits", none: "No summary for this course yet.",
+    tables: "Tables from the course", pptx: "Download as PowerPoint", pptxBusy: "Preparing the presentation…", pptxError: "The presentation could not be created. Please try again.",
+    slideSummary: "Course summary", slideMore: "continued",
   },
   quiz: {
     none: "No quiz for this course yet.", question: "Question", of: "of", next: "Next", prev: "Previous",
@@ -335,17 +331,9 @@ const en: Dict = {
   install: {
     title: "Install the app", text: "Free, no Play Store or App Store needed: ScolarIA goes on your home screen and opens in one tap, like a real app.",
     download: "Download", done: "App installed: find ScolarIA on your home screen.",
-    androidTitle: "Install on Android", a1: "In Chrome, tap the menu at the top right", a2: "Choose \"Install and create shortcut\" (new Chrome menu), \"Install app\" or \"Add to Home screen\". Scroll the menu both ways: the option may be near the top.", a3: "Confirm with \"Install\": the ScolarIA icon appears on your screen.", a4: "None of these options in the menu? Look at the top left: if you see a ✕, the link opened in a preview (from WhatsApp, Gmail, Google…). Tap ⋮ then \"Open in Chrome\" and try again. If the app is already installed, the menu shows \"Open app\" instead.",
     inappTitle: "First open the site in your browser", w1: "You're in another app's browser (WhatsApp, Snapchat…). Tap the menu", w2: "Choose \"Open in Chrome\" (or \"Open in browser\"; on iPhone: Safari).", w3: "Then tap \"Download the app\" again.",
-    note: "Nothing to pay, no file to download: the app updates itself.", ok: "Got it", close: "Close",
-    now: "Install now",
-    apkTitle: "Install ScolarIA on Android",
-    k1: "ScolarIA.apk (1 MB) is downloading. Wait until it finishes.",
-    k2: "Tap \"Open\" in the download notification (or Files → Downloads → ScolarIA.apk).",
-    k3: "If Android asks, tap \"Settings\" and turn on \"Allow from this source\" for Chrome, then come back.",
-    k4: "Tap \"Install\". If Play Protect shows a warning, tap \"More details\" then \"Install anyway\".",
-    apkNote: "Official ScolarIA app, free. It isn't on the Play Store, hence Android's warning. It updates itself.",
-    again: "Download again", other: "Install without downloading",
+    note: "Official ScolarIA app, free.", ok: "Got it", close: "Close",
+    updateTitle: "New version of the app", updateText: "Update ScolarIA to download your summaries as PowerPoint. Your courses and account are kept.", update: "Update",
   },
   lock: {
     title: "Fingerprint lock", desc: "Protect your account: ScolarIA asks for your fingerprint, face or phone passcode when you open it and after 30 minutes of inactivity.",
@@ -373,8 +361,17 @@ const en: Dict = {
   common: { loading: "Loading…", back: "Back", cancel: "Cancel", save: "Save", on: "on" },
 };
 
-export const DICTS: Record<Locale, Dict> = { fr, en };
+export const DICTS: Record<Locale, Dict> = { fr, en, ar };
+
+/** Abréviation de « caractères » (taille d'un cours). */
+export const CHARS_ABBR: Record<Locale, string> = { fr: "car.", en: "chars", ar: "حرف" };
+
+/** Langues écrites de droite à gauche. */
+export const isRtl = (l: Locale) => l === "ar";
+
+/** Étiquettes des langues (dans leur propre langue). */
+export const LOCALE_NAMES: Record<Locale, string> = { fr: "Français", en: "English", ar: "العربية" };
 
 export function isLocale(v: unknown): v is Locale {
-  return v === "fr" || v === "en";
+  return v === "fr" || v === "en" || v === "ar";
 }

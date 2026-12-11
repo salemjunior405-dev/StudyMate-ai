@@ -20,9 +20,21 @@ export const SummaryApi = z.object({
   ),
   key_points: z.array(z.string()),
   gaps: z.array(z.string()).describe("Points que le cours n'explique pas ou laisse ambigus ; liste vide si aucun"),
+  tables: z
+    .array(
+      z.object({
+        title: z.string(),
+        headers: z.array(z.string()),
+        rows: z.array(z.array(z.string())),
+        explanation: z.string().describe("Ce que montre le tableau et ce qu'il faut en retenir, en phrases simples"),
+      }),
+    )
+    .describe("Tableaux du cours remis au propre ; liste vide si le cours n'en contient pas"),
 });
 export type Summary = z.infer<typeof SummaryApi>;
-export type SummaryStored = Summary & { definitions: (Summary["definitions"][number] & { verified: boolean })[] };
+export type SummaryTable = Summary["tables"][number];
+/** `tables` est absent des résumés créés avant l'ajout des tableaux. */
+export type SummaryStored = Omit<Summary, "tables"> & { definitions: (Summary["definitions"][number] & { verified: boolean })[]; tables?: SummaryTable[] };
 
 export const QuizApi = z.object({
   questions: z.array(

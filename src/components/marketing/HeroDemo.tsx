@@ -45,7 +45,7 @@ export function HeroDemo({ h, listen }: { h: Dict["home"]; listen: string }) {
           </ul>
           <p className="mt-4 flex items-center gap-1.5 text-xs italic text-slate-500"><Quote className="h-3 w-3" /> {h.mockFrom}</p>
         </div>
-        <div className="relative -mt-6 ml-8 rounded-3xl bg-white p-5 shadow-[0_30px_80px_-20px_rgb(27_47_122/0.35)] ring-1 ring-slate-200 sm:ml-16">
+        <div className="relative -mt-6 ms-8 rounded-3xl bg-white p-5 shadow-[0_30px_80px_-20px_rgb(27_47_122/0.35)] ring-1 ring-slate-200 sm:ms-16">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-slate-500">{h.mockQuiz}</p>
             <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">{h.mockScore} 9/10</span>

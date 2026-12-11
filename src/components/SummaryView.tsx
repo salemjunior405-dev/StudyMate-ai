@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
-import { Sparkles, Quote } from "lucide-react";
+import { Presentation, Quote, Sparkles, Table2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { STUDY_LEVELS } from "@/lib/plans";
-import type { SummaryStored } from "@/lib/ai/schemas";
+import type { SummaryStored, SummaryTable } from "@/lib/ai/schemas";
 import { ErrorBox, Spinner, postJson, useErr } from "./ui";
 import { ListenButton } from "./ListenButton";
 
@@ -37,6 +37,7 @@ export function SummaryView({ courseId, defaultLevel, initial }: { courseId: str
         `${t.sum.essentials}.`, ...s.essentials.map((e) => `${e.concept} : ${e.explanation}`),
         ...(s.definitions.length ? [`${t.sum.definitions}.`, ...s.definitions.map((d) => `${d.term} : ${d.definition}`)] : []),
         `${t.sum.keyPoints}.`, ...s.key_points,
+        ...((s.tables ?? []).length ? [`${t.sum.tables}.`, ...(s.tables ?? []).map((tb) => `${tb.title}. ${tb.explanation}`)] : []),
         ...(s.gaps.length ? [`${t.sum.gaps}.`, ...s.gaps] : []),
       ].map((x) => (/[.!?]$/.test(x.trim()) ? x : x + ".")).join(" ")
     : "";
@@ -58,7 +59,14 @@ export function SummaryView({ courseId, defaultLevel, initial }: { courseId: str
       {!s && !busy && <p className="card text-slate-600">{t.sum.none}</p>}
       {s && (
         <div className="space-y-4" data-testid="summary">
-          <ListenButton text={spoken} />
+          <div className="flex flex-wrap items-center gap-2">
+            <ListenButton text={spoken} />
+            {row && (
+              <a href={`/api/summaries/${row.id}/pptx`} download className="chip-action" data-testid="pptx">
+                <Presentation className="h-4 w-4" aria-hidden /> {t.sum.pptx}
+              </a>
+            )}
+          </div>
           <section className="card">
             <h2 className="text-lg font-bold text-brand-900">{s.title}</h2>
             <h3 className="mt-3 font-semibold text-brand-700">{t.sum.overview}</h3>
@@ -86,18 +94,63 @@ export function SummaryView({ courseId, defaultLevel, initial }: { courseId: str
               </dl>
             </section>
           )}
+          {(s.tables ?? []).map((tb, i) => <TableCard key={i} tb={tb} />)}
           <section className="card">
             <h3 className="font-semibold text-brand-700">{t.sum.keyPoints}</h3>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-slate-700">{s.key_points.map((k, i) => <li key={i}>{k}</li>)}</ul>
+            <ul className="mt-2 list-disc space-y-1.5 ps-5 text-slate-700">{s.key_points.map((k, i) => <li key={i}>{k}</li>)}</ul>
           </section>
           {s.gaps.length > 0 && (
             <section className="card bg-amber-50 ring-amber-200">
               <h3 className="font-semibold text-amber-800">{t.sum.gaps}</h3>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-900">{s.gaps.map((g, i) => <li key={i}>{g}</li>)}</ul>
+              <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-amber-900">{s.gaps.map((g, i) => <li key={i}>{g}</li>)}</ul>
             </section>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Tableau du cours remis au propre + explication.
+ * Téléphone : une carte par ligne (« colonne : valeur »), lisible sans glisser de côté.
+ * Grand écran : vrai tableau.
+ */
+function TableCard({ tb }: { tb: SummaryTable }) {
+  const { locale } = useI18n();
+  const colon = locale === "fr" ? " : " : ": ";
+  const cols = Math.max(tb.headers.length, ...tb.rows.map((r) => r.length));
+  const head = (i: number) => tb.headers[i] ?? "";
+  return (
+    <section className="card" data-testid="summary-table">
+      <h3 className="flex items-center gap-2 font-semibold text-brand-700"><Table2 className="h-4 w-4 shrink-0" aria-hidden /> {tb.title}</h3>
+      {tb.explanation && <p className="mt-2 leading-relaxed text-slate-700">{tb.explanation}</p>}
+      <div className="mt-3 space-y-2 sm:hidden">
+        {tb.rows.map((r, i) => (
+          <dl key={i} className="rounded-xl bg-brand-50/60 p-3 ring-1 ring-brand-100">
+            {Array.from({ length: cols }, (_, j) => (
+              <div key={j} className={j === 0 ? "font-semibold text-ink" : "mt-1 text-sm"}>
+                {j > 0 && head(j) && <dt className="inline text-slate-500">{head(j)}{colon}</dt>}
+                <dd className="inline break-words">{r[j] ?? ""}</dd>
+              </div>
+            ))}
+          </dl>
+        ))}
+      </div>
+      <div className="mt-3 hidden overflow-x-auto sm:block">
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr>{Array.from({ length: cols }, (_, j) => <th key={j} className="border border-slate-200 bg-brand-600 px-3 py-2 text-start font-semibold text-white">{head(j)}</th>)}</tr>
+          </thead>
+          <tbody>
+            {tb.rows.map((r, i) => (
+              <tr key={i} className={i % 2 ? "bg-white" : "bg-brand-50/60"}>
+                {Array.from({ length: cols }, (_, j) => <td key={j} className="border border-slate-200 px-3 py-2 align-top text-slate-700">{r[j] ?? ""}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

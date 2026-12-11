@@ -3,7 +3,7 @@ import { runGeneration } from "@/lib/generation";
 import { generateStructured } from "@/lib/ai/claude";
 import { genSystem, summaryPrompt } from "@/lib/ai/prompts";
 import { SummaryApi, type SummaryStored } from "@/lib/ai/schemas";
-import { normalize, quoteInCourse } from "@/lib/ai/grounding";
+import { groundTable, normalize, quoteInCourse } from "@/lib/ai/grounding";
 import { STUDY_LEVELS, type StudyLevel } from "@/lib/plans";
 import { apiError } from "@/lib/api";
 
@@ -29,6 +29,8 @@ export function POST(req: Request) {
       definitions: out.definitions
         .map((d) => ({ ...d, verified: quoteInCourse(d.source_quote, course.content, norm) }))
         .filter((d) => d.verified),
+      // Tableaux : seules les lignes dont toutes les valeurs figurent dans le cours sont gardées.
+      tables: (out.tables ?? []).map((t) => groundTable(t, norm)).filter((t) => t !== null),
     };
     const { data, error } = await ctx.supabase
       .from("summaries")

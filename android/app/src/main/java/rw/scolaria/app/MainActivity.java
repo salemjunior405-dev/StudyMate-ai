@@ -1,7 +1,14 @@
 package rw.scolaria.app;
 
 import android.annotation.SuppressLint;
+import android.Manifest;
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Environment;
+import android.webkit.URLUtil;
+import android.widget.Toast;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
@@ -23,6 +30,8 @@ public class MainActivity extends Activity {
   private static final String HOST = "scolaria-rw.vercel.app";
   private static final String HOME = "https://" + HOST + "/dashboard";
   private static final int FILE_REQUEST = 1;
+  private static final int STORAGE_REQUEST = 2;
+  private String[] pendingDownload; // téléchargement en attente de l'autorisation (Android 9 et moins)
   private WebView web;
   private ValueCallback<Uri[]> fileCallback;
 
@@ -31,14 +40,15 @@ public class MainActivity extends Activity {
   protected void onCreate(Bundle state) {
     super.onCreate(state);
     web = new WebView(this);
-    web.setVisibility(View.INVISIBLE); // l'écran de démarrage (logo) reste visible jusqu'à la première page
+    web.setVisibility(View.INVISIBLE);
+    web.setOverScrollMode(View.OVER_SCROLL_NEVER); // pas d'effet élastique quand on tire au bout de la page // l'écran de démarrage (logo) reste visible jusqu'à la première page
     setContentView(web);
 
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
     s.setMediaPlaybackRequiresUserGesture(false); // lecture auto des flashcards
-    s.setUserAgentString(s.getUserAgentString() + " ScolarIAApp/2");
+    s.setUserAgentString(s.getUserAgentString() + " ScolarIAApp/2.1"); // version lue par le site (invitation à mettre à jour)
     if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
       // verrouillage par empreinte (WebAuthn) dans l'application
       WebSettingsCompat.setWebAuthenticationSupport(s, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP);
@@ -77,8 +87,48 @@ public class MainActivity extends Activity {
       }
     });
 
+    // Fichiers (PowerPoint du résumé…) : téléchargés par Android avec la session de l'utilisateur.
+    web.setDownloadListener((url, userAgent, disposition, mime, length) -> download(url, userAgent, disposition, mime));
+
     if (state != null) web.restoreState(state);
     else web.loadUrl(urlFrom(getIntent()));
+  }
+
+  private void download(String url, String userAgent, String disposition, String mime) {
+    if (!url.startsWith("https://" + HOST + "/")) { // autre site : laissé au navigateur
+      try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (ActivityNotFoundException ignored) { }
+      return;
+    }
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+        && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+      pendingDownload = new String[] { url, userAgent, disposition, mime };
+      requestPermissions(new String[] { Manifest.permission.WRITE_EXTERNAL_STORAGE }, STORAGE_REQUEST);
+      return;
+    }
+    try {
+      String name = URLUtil.guessFileName(url, disposition, mime);
+      DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+      req.addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url)); // même session que l'appli
+      req.addRequestHeader("User-Agent", userAgent);
+      req.setMimeType(mime);
+      req.setTitle(name);
+      req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+      req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+      ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
+      Toast.makeText(this, "⬇ " + name, Toast.LENGTH_LONG).show();
+    } catch (Exception e) {
+      Toast.makeText(this, "Téléchargement impossible / Download failed", Toast.LENGTH_LONG).show();
+    }
+  }
+
+  @Override
+  public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+    super.onRequestPermissionsResult(code, perms, results);
+    if (code == STORAGE_REQUEST && pendingDownload != null) {
+      String[] d = pendingDownload;
+      pendingDownload = null;
+      if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) download(d[0], d[1], d[2], d[3]);
+    }
   }
 
   private String urlFrom(Intent intent) {

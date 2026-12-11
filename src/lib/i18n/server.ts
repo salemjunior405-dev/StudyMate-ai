@@ -6,7 +6,8 @@ export async function getLocale(): Promise<Locale> {
   const c = (await cookies()).get("locale")?.value;
   if (isLocale(c)) return c;
   const accept = (await headers()).get("accept-language") ?? "";
-  return accept.toLowerCase().startsWith("en") ? "en" : "fr";
+  const a = accept.toLowerCase();
+  return a.startsWith("en") ? "en" : a.startsWith("ar") ? "ar" : "fr";
 }
 
 export async function getDict() {

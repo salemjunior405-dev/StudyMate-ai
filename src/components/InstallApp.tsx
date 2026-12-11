@@ -22,6 +22,7 @@ export function InstallApp({ variant = "light", card, heading, headingClass }: {
   const [installed, setInstalled] = useState(false);
   const [guide, setGuide] = useState<Guide | null>(null);
   const [done, setDone] = useState(false);
+  const [oldApp, setOldApp] = useState(false);
 
   useEffect(() => {
     const standalone =
@@ -30,16 +31,31 @@ export function InstallApp({ variant = "light", card, heading, headingClass }: {
       /ScolarIAApp\//.test(navigator.userAgent); // déjà dans l'application Android
 
     setInstalled(standalone || detect().ios);
+    // application Android 2.0 : ne sait pas télécharger de fichiers → invitation à mettre à jour
+    setOldApp(/ScolarIAApp\/2(?![.\d])/.test(navigator.userAgent));
     const ok = () => setDone(true);
     window.addEventListener("sm-installed", ok);
     return () => window.removeEventListener("sm-installed", ok);
   }, []);
 
+  if (oldApp && card) {
+    // L'appli 2.0 ne télécharge rien elle-même : le lien ouvre le téléchargement dans Chrome.
+    const viaChrome = `googlechrome://navigate?url=${encodeURIComponent(location.origin + APK_URL)}`;
+    return (
+      <section className="card flex flex-col gap-3 bg-brand-50 ring-brand-200 sm:flex-row sm:items-center sm:justify-between" data-testid="app-update">
+        <div>
+          <h2 className="font-bold text-brand-900">{t.install.updateTitle}</h2>
+          <p className="mt-1 text-sm text-brand-800">{t.install.updateText}</p>
+        </div>
+        <a href={viaChrome} className="btn-primary shrink-0 px-5"><Download className="h-5 w-5" aria-hidden /> {t.install.update}</a>
+      </section>
+    );
+  }
   if (installed) return null;
   const dark = variant === "dark";
   const btn = dark
-    ? "inline-flex min-h-12 items-center gap-2.5 rounded-2xl bg-white/10 px-4 py-2.5 text-left text-white ring-1 ring-white/25 transition hover:bg-white/20"
-    : "inline-flex min-h-12 items-center gap-2.5 rounded-2xl bg-slate-900 px-4 py-2.5 text-left text-white shadow-soft transition hover:bg-slate-800";
+    ? "inline-flex min-h-12 items-center gap-2.5 rounded-2xl bg-white/10 px-4 py-2.5 text-start text-white ring-1 ring-white/25 transition hover:bg-white/20"
+    : "inline-flex min-h-12 items-center gap-2.5 rounded-2xl bg-slate-900 px-4 py-2.5 text-start text-white shadow-soft transition hover:bg-slate-800";
 
   const steps: Record<Guide, { title: string; items: React.ReactNode[] }> = {
     inapp: { title: t.install.inappTitle, items: [<>{t.install.w1} <MoreVertical className="inline h-4 w-4 align-[-2px]" aria-label="⋮" /></>, t.install.w2, t.install.w3] },

@@ -86,7 +86,7 @@ export function FlashcardDeck({ courseId, initial }: { courseId: string; initial
               <div className="flip-face card absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
                 <span className="mb-3 text-xs font-semibold uppercase tracking-wide text-brand-500">{t.fc.front}</span>
                 <p className="text-lg font-semibold">{card.front}</p>
-                {card.difficult && <Flag className="absolute right-4 top-4 h-4 w-4 text-amber-500" aria-label={t.fc.difficult} />}
+                {card.difficult && <Flag className="absolute end-4 top-4 h-4 w-4 text-amber-500" aria-label={t.fc.difficult} />}
               </div>
               <div className="flip-face flip-back absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-brand-600 p-6 text-center text-white shadow-sm">
                 <span className="mb-3 text-xs font-semibold uppercase tracking-wide text-brand-100">{t.fc.back}</span>

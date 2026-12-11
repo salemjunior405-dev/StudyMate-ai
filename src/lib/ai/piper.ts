@@ -40,7 +40,7 @@ function engine(model: string): Tts {
   return e;
 }
 
-export const piperAvailable = (locale: "fr" | "en") => locale === "fr";
+export const piperAvailable = (locale: string) => locale === "fr";
 
 /** Texte → PCM 16 bits mono. */
 export function synthesizePiper(text: string): { pcm: Int16Array; rate: number } {

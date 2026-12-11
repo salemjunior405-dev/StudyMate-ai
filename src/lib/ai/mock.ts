@@ -7,6 +7,19 @@ function sentences(course: string): string[] {
   return s.length ? s : [course.slice(0, 200)];
 }
 
+/** Lignes « a | b | c » consécutives du cours → tableau ; une ligne inventée est ajoutée (elle doit être écartée). */
+function mockTables(course: string) {
+  const lines = course.split("\n").filter((l) => l.includes(" | ")).map((l) => l.split(" | ").map((c) => c.trim()));
+  if (lines.length < 2) return [];
+  const [headers, ...rows] = lines;
+  return [{
+    title: "Tableau du cours (mode test)",
+    headers,
+    rows: [...rows, headers.map((_, i) => `Valeur inventée ${i + 1}`)],
+    explanation: `Ce tableau compte ${rows.length} lignes.`,
+  }];
+}
+
 export const fixtures = {
   summary: (course: string) => {
     const s = sentences(course);
@@ -20,6 +33,7 @@ export const fixtures = {
       ],
       key_points: s.slice(0, 5),
       gaps: ["Mode test : aucune analyse réelle."],
+      tables: mockTables(course),
     };
   },
   quiz: (course: string) => {

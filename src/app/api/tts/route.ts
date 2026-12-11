@@ -7,6 +7,7 @@ import { cacheKeys, cachedAudio, pcmToMp3, synthesize, TTS_MAX_CHARS, ttsAvailab
 import { env } from "@/lib/env";
 import { warmPiper } from "@/lib/ai/piper";
 import { voiceSecondsFor } from "@/lib/plans";
+import { isLocale, type Locale } from "@/lib/i18n/dict";
 
 export const maxDuration = 60;
 
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
   if (ctx instanceof NextResponse) return ctx;
   const body = await req.json().catch(() => null);
   const text = typeof body?.text === "string" ? body.text.trim() : "";
-  const locale = body?.locale === "en" ? "en" : "fr";
+  const locale: Locale = isLocale(body?.locale) ? body.locale : "fr";
   if (!text || text.length > TTS_MAX_CHARS) return apiError("badRequest", 400);
   if (!ttsAvailable(locale) && !env.aiMock()) return NextResponse.json({ error: "voiceUnavailable" }, { status: 503 });
 

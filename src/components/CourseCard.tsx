@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CHARS_ABBR } from "@/lib/i18n/dict";
 import { ChevronRight, FileText, ScanText, Type } from "lucide-react";
 
 const STYLES = {
@@ -15,7 +16,7 @@ export function CourseCard({ c, locale, extra }: { c: { id: string; title: strin
       <div className="min-w-0 flex-1">
         <h3 className="truncate font-bold">{c.title}</h3>
         <p className="text-sm text-slate-500">
-          {new Date(c.created_at).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })} · {c.char_count.toLocaleString(locale)} car.
+          {new Date(c.created_at).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })} · {c.char_count.toLocaleString(locale)} {CHARS_ABBR[locale as keyof typeof CHARS_ABBR] ?? "car."}
         </p>
         {extra}
       </div>

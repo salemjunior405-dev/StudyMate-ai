@@ -13,7 +13,7 @@ export function PasswordInput(props: { id: string; value: string; onChange: (v: 
         id={props.id}
         type={show ? "text" : "password"}
         required
-        className="input pr-12"
+        className="input pe-12"
         value={props.value}
         onChange={(e) => props.onChange(e.target.value)}
         autoComplete={props.autoComplete}
@@ -21,7 +21,7 @@ export function PasswordInput(props: { id: string; value: string; onChange: (v: 
       <button
         type="button"
         onClick={() => setShow((s) => !s)}
-        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-500 hover:text-brand-700"
+        className="absolute inset-y-0 end-0 flex w-12 items-center justify-center text-slate-500 hover:text-brand-700"
         aria-label={show ? t.auth.hidePassword : t.auth.showPassword}
         aria-pressed={show}
       >

@@ -30,7 +30,7 @@ export const PRICES: Record<Period, number> = {
 export const toMajor = (minor: number, c = CURRENCY) => minor / 10 ** currencyDecimals(c);
 export function formatPrice(minor: number, locale: string, c = CURRENCY) {
   const d = currencyDecimals(c);
-  return new Intl.NumberFormat(locale === "en" ? "en-IE" : "fr-FR", { style: "currency", currency: c, minimumFractionDigits: d, maximumFractionDigits: d }).format(toMajor(minor, c));
+  return new Intl.NumberFormat(locale === "en" ? "en-IE" : locale === "ar" ? "ar-u-nu-latn" : "fr-FR", { style: "currency", currency: c, minimumFractionDigits: d, maximumFractionDigits: d }).format(toMajor(minor, c));
 }
 /** Moyens proposés : le Mobile Money Rwanda n'existe qu'en RWF ; en euros, carte bancaire. */
 export const paymentOptions = (c = CURRENCY) => (c === "RWF" ? "card,mobilemoneyrwanda" : "card");

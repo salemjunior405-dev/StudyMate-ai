@@ -54,7 +54,7 @@ export function AppNav({ plan, name, email, expiresAt }: { plan: Plan; name: str
   return (
     <>
       {/* Barre latérale (ordinateur) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200 bg-white lg:flex">
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e border-slate-200 bg-white lg:flex">
         <div className="flex h-16 items-center px-5"><Link href="/dashboard" aria-label="ScolarIA"><Logo /></Link></div>
         <nav className="flex-1 space-y-1 px-3 py-4">
           {items.map((i) => (
@@ -111,7 +111,7 @@ export function AppNav({ plan, name, email, expiresAt }: { plan: Plan; name: str
       </header>
 
       {/* Barre du haut ordinateur : langue */}
-      <div className="fixed right-6 top-4 z-30 hidden lg:block"><LanguageSwitch /></div>
+      <div className="fixed end-6 top-4 z-30 hidden lg:block"><LanguageSwitch /></div>
 
       {/* Barre de navigation basse (téléphone) */}
       <nav data-testid="bottom-nav" className={`${typing ? "hidden" : ""} fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden`}>

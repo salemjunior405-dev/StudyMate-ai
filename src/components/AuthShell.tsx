@@ -11,8 +11,8 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <aside className="relative hidden overflow-hidden bg-gradient-to-br from-brand-700 via-brand-800 to-ink p-12 text-white lg:flex lg:flex-col">
-        <div aria-hidden className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/5" />
-        <div aria-hidden className="absolute -bottom-32 left-10 h-96 w-96 rounded-full bg-brand-400/10" />
+        <div aria-hidden className="absolute -end-24 -top-24 h-96 w-96 rounded-full bg-white/5" />
+        <div aria-hidden className="absolute -bottom-32 start-10 h-96 w-96 rounded-full bg-brand-400/10" />
         <Link href="/" className="relative"><Logo light /></Link>
         <div className="relative my-auto max-w-md">
           <h2 className="text-4xl font-extrabold leading-tight tracking-tight">{t.slogan}</h2>

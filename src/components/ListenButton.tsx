@@ -137,7 +137,7 @@ export function ListenButton({ text, compact, autoPlay, className = "" }: { text
     if (!("speechSynthesis" in window)) { setNote(t.audio.unsupported); return finish(); }
     if (i >= chunks.current.length) return finish();
     pos.current = i;
-    const lang = locale === "en" ? "en-US" : "fr-FR";
+    const lang = locale === "en" ? "en-US" : locale === "ar" ? "ar-SA" : "fr-FR";
     const u = new SpeechSynthesisUtterance(chunks.current[i]);
     u.lang = lang;
     const v = pickVoice(lang);

@@ -56,7 +56,7 @@ export function PricingGrid({ t, locale, prices, action, current }: {
       sub: (
         <>
           {t.plans.perYear} · {t.plans.soit} {prices.annualPerMonth} {t.plans.perMonth}
-          {prices.annualSaves && <span className="ml-1 font-bold text-amber-300">· {t.plans.save}</span>}
+          {prices.annualSaves && <span className="ms-1 font-bold text-amber-300">· {t.plans.save}</span>}
           {prices.chargedAnnual && <span className="mt-1 block" data-testid="charged-annual">{t.plans.charged} {prices.chargedAnnual}</span>}
         </>
       ),
@@ -76,7 +76,7 @@ export function PricingGrid({ t, locale, prices, action, current }: {
           }`}
         >
           {c.highlight && (
-            <span className="absolute -top-3.5 left-6 inline-flex items-center gap-1 rounded-full bg-amber-300 px-3 py-1 text-xs font-bold text-amber-950 shadow-sm">
+            <span className="absolute -top-3.5 start-6 inline-flex items-center gap-1 rounded-full bg-amber-300 px-3 py-1 text-xs font-bold text-amber-950 shadow-sm">
               <Sparkles className="h-3.5 w-3.5" aria-hidden /> {t.plans.best}
             </span>
           )}

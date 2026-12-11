@@ -274,3 +274,39 @@ describe("empreinte dans l'application Android", () => {
     expect(rpID).toBe("scolaria-rw.vercel.app");
   });
 });
+
+describe("tableaux dans les cours", () => {
+  it("PDF : les cellules d'un tableau sont séparées par « | », le texte courant reste intact", async () => {
+    const fs = await import("node:fs");
+    const { extractPdfText } = await import("@/lib/pdf");
+    const r = await extractPdfText(new Uint8Array(fs.readFileSync("tests/fixtures/cours-tableau.pdf")));
+    expect(r.ok && !r.scanned).toBe(true);
+    if (!r.ok) return;
+    expect(r.text).toContain("Pays | Date d'indépendance | Ancienne puissance | Premier dirigeant");
+    expect(r.text).toContain("Congo (Léopoldville) | 30 juin 1960 | Belgique | Patrice Lumumba");
+    expect(r.text).toContain("Entre 1956 et 1975, la plupart des pays africains accèdent à l'indépendance.");
+    expect(r.text).not.toMatch(/Entre 1956 \|/); // pas de faux séparateur dans les paragraphes
+    const t2 = await extractPdfText(new Uint8Array(fs.readFileSync("tests/fixtures/cours-texte.pdf")));
+    expect(t2.ok && t2.text.includes("|")).toBe(false); // cours sans tableau : inchangé
+  });
+
+  it("texte collé depuis Word/Excel : colonnes (tabulations) → cellules « | »", async () => {
+    const { cleanText } = await import("@/lib/pdf");
+    expect(cleanText("Titre\nPays\tCapitale\nRwanda\tKigali\nTexte libre.")).toBe("Titre\nPays | Capitale\nRwanda | Kigali\nTexte libre.");
+  });
+
+  it("une ligne de tableau dont une valeur n'est pas dans le cours est écartée", async () => {
+    const { groundTable, normalize } = await import("@/lib/ai/grounding");
+    const course = normalize("Pays | Capitale\nRwanda | Kigali\nBurundi | Gitega");
+    const t = groundTable({ title: "x", explanation: "y", headers: ["Country", "Capital"], rows: [["Rwanda", "Kigali"], ["Kenya", "Nairobi"], ["Burundi", "Gitega"]] }, course);
+    expect(t?.rows).toEqual([["Rwanda", "Kigali"], ["Burundi", "Gitega"]]); // en-têtes traduits acceptés, ligne inventée retirée
+    expect(groundTable({ title: "x", explanation: "y", headers: ["A"], rows: [["Inventé"]] }, course)).toBeNull();
+  });
+
+  it("PowerPoint : le contenu long est réparti sur plusieurs diapositives", async () => {
+    const { paginate } = await import("@/lib/pptx");
+    const pages = paginate(Array.from({ length: 10 }, () => "x".repeat(200)), (x) => x.length, 520, 3);
+    expect(pages.map((p) => p.length)).toEqual([2, 2, 2, 2, 2]);
+    expect(paginate(["un seul très long bloc".repeat(100)], (x) => x.length, 100, 3)).toHaveLength(1); // jamais de page vide
+  });
+});

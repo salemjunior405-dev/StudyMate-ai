@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CHARS_ABBR } from "@/lib/i18n/dict";
 import { notFound } from "next/navigation";
 import { ArrowLeft, FileText, ScanText, Type } from "lucide-react";
 import { getSession } from "@/lib/session";
@@ -24,7 +25,7 @@ export default async function CourseLayout({ children, params }: { children: Rea
           <div className="min-w-0">
             <h1 className="truncate text-2xl font-extrabold tracking-tight sm:text-3xl">{course.title}</h1>
             <p className="text-sm text-slate-500">
-              {new Date(course.created_at).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" })} · {course.char_count.toLocaleString(locale)} car.
+              {new Date(course.created_at).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" })} · {course.char_count.toLocaleString(locale)} {CHARS_ABBR[locale as keyof typeof CHARS_ABBR] ?? "car."}
             </p>
           </div>
         </div>

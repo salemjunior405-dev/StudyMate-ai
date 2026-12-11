@@ -7,6 +7,7 @@ import { AIError } from "./errors";
 import { withModels } from "./gemini";
 import { piperAvailable, piperVoice, synthesizePiper } from "./piper";
 import { after } from "next/server";
+import type { Locale } from "@/lib/i18n/dict";
 
 /**
  * Voix naturelle : voix de femme Gemini « Kore ». Si Google refuse (quota gratuit de 10 voix/jour atteint,
@@ -26,13 +27,13 @@ const hasGemini = () => Boolean(process.env.GEMINI_API_KEY);
 let geminiPausedUntil = 0;
 const PAUSE_MS = 15 * 60_000;
 
-export const ttsAvailable = (locale: "fr" | "en" = "fr") => piperAvailable(locale) || hasGemini();
+export const ttsAvailable = (locale: Locale = "fr") => piperAvailable(locale) || hasGemini();
 
-const keyFor = (engine: string, text: string, locale: "fr" | "en") =>
+const keyFor = (engine: string, text: string, locale: Locale) =>
   createHash("sha256").update(`v6|${engine}|${locale}|${text}`).digest("hex") + ".mp3";
 
 /** Clés de cache, dans l'ordre de préférence : voix Kore d'abord, puis voix de secours du serveur. */
-export function cacheKeys(text: string, locale: "fr" | "en"): { gemini: string; piper: string | null } {
+export function cacheKeys(text: string, locale: Locale): { gemini: string; piper: string | null } {
   return { gemini: keyFor(voice(), text, locale), piper: piperAvailable(locale) ? keyFor(`piper:${piperVoice()}`, text, locale) : null };
 }
 
@@ -163,7 +164,7 @@ function store(key: string, mp3: Buffer) {
   try { after(up); } catch { void up(); }
 }
 
-export async function synthesize(text: string, locale: "fr" | "en"): Promise<Buffer> {
+export async function synthesize(text: string, locale: Locale): Promise<Buffer> {
   const keys = cacheKeys(text, locale);
   if (hasGemini() && (Date.now() >= geminiPausedUntil || !keys.piper)) {
     try {

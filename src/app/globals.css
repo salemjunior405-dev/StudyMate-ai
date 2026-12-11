@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/noto-sans-arabic"; /* chargée seulement pour les caractères arabes (unicode-range) */
 
 @theme {
   --color-brand-50: #eef4ff;
@@ -25,13 +26,17 @@
   --text-lg--line-height: 1.85rem;
   --text-xl: 1.375rem;
   --text-xl--line-height: 1.9rem;
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sans: "Inter Variable", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --shadow-soft: 0 1px 2px rgb(11 21 51 / 0.04), 0 4px 16px -4px rgb(11 21 51 / 0.08);
   --shadow-lift: 0 2px 4px rgb(11 21 51 / 0.04), 0 12px 32px -8px rgb(37 82 230 / 0.25);
 }
 
 /* filet de sécurité : jamais de glissement de côté de la page entière (un élément trop large est rogné) */
 html, body { overscroll-behavior: none; overflow-x: clip; }
+/* arabe : l'espacement des lettres casse les liaisons entre lettres */
+[dir="rtl"] * { letter-spacing: 0 !important; }
+/* flèches orientées dans le sens de lecture */
+[dir="rtl"] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-right, .lucide-chevron-left, .lucide-send, .lucide-log-out) { transform: scaleX(-1); }
 html { -webkit-tap-highlight-color: transparent; }
 body { @apply bg-canvas text-base text-ink antialiased; font-feature-settings: "cv11", "ss01"; }
 h1, h2, h3 { letter-spacing: -0.015em; }

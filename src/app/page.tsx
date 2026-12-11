@@ -98,7 +98,7 @@ export default async function Home() {
           <ol className="mt-12 grid gap-5 md:grid-cols-3">
             {steps.map((s, i) => (
               <li key={s.title} className="card relative p-6">
-                <span className="absolute right-5 top-5 text-5xl font-extrabold text-slate-100">{i + 1}</span>
+                <span className="absolute end-5 top-5 text-5xl font-extrabold text-slate-100">{i + 1}</span>
                 <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-lift"><s.icon className="h-6 w-6" aria-hidden /></span>
                 <h3 className="mt-5 text-lg font-bold">{s.title}</h3>
                 <p className="mt-2 text-slate-600">{s.desc}</p>
@@ -186,8 +186,8 @@ export default async function Home() {
       {/* Appel final */}
       <section className="px-4 py-20 sm:px-6">
         <div className="relative mx-auto max-w-4xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-600 to-brand-900 px-6 py-14 text-center text-white shadow-lift">
-          <div aria-hidden className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
-          <div aria-hidden className="absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-white/5" />
+          <div aria-hidden className="absolute -end-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
+          <div aria-hidden className="absolute -bottom-20 -start-10 h-56 w-56 rounded-full bg-white/5" />
           <h2 className="relative text-3xl font-extrabold tracking-tight sm:text-4xl">{h.finalTitle}</h2>
           <p className="relative mt-3 text-lg text-brand-100">{h.finalSub}</p>
           <Link href={ctaHref} className="btn relative mt-8 bg-white px-7 py-3.5 text-base text-brand-800 hover:bg-brand-50">

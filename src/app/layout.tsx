@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { getLocale } from "@/lib/i18n/server";
+import { isRtl } from "@/lib/i18n/dict";
 import { I18nProvider } from "@/lib/i18n/client";
 import { Suspense } from "react";
 import { RegisterSW } from "@/components/RegisterSW";
@@ -24,7 +25,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   return (
-    <html lang={locale}>
+    <html lang={locale} dir={isRtl(locale) ? "rtl" : "ltr"}>
       <body className="min-h-dvh">
         <I18nProvider locale={locale}>{children}</I18nProvider>
         <RegisterSW />
