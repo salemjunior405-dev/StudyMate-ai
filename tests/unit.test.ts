@@ -175,6 +175,22 @@ describe("voix naturelle : fin de lecture propre", () => {
     expect(rmsOf(out, c0, c0 + ms(60))).toBeGreaterThan(rmsOf(input, c0, c0 + ms(60)) * 0.7);
   });
 
+  it("retire aussi le souffle PENDANT la parole (réduction spectrale), sans abîmer la voix", async () => {
+    const { denoisePcm } = await import("@/lib/ai/tts");
+    let seed = 3;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff) * 2 - 1;
+    // phrases (avec pauses) + souffle continu sur toute la durée
+    const clean = Int16Array.from([...tone(800, 9000), ...zeros(300), ...tone(700, 9000), ...zeros(300), ...tone(900, 9000), ...zeros(300)]);
+    const noisy = Int16Array.from(clean, (v) => v + Math.round(rnd() * 600));
+    const ref = denoisePcm(clean, RATE), out = denoisePcm(noisy, RATE);
+    const ms = (x: number) => Math.round((RATE * x) / 1000);
+    const resid = (from: number, to: number) => rmsOf(Int16Array.from(out.slice(from, to), (v, i) => v - ref[from + i]), 0, to - from);
+    const noiseIn = 600 / Math.sqrt(3);
+    expect(resid(ms(100), ms(700))).toBeLessThan(noiseIn / 2); // pendant la parole : souffle divisé par 2 au moins (−6 dB)
+    expect(resid(ms(850), ms(1050))).toBeLessThan(noiseIn / 5); // dans les pauses : −14 dB au moins
+    expect(rmsOf(out, ms(100), ms(700)) / rmsOf(ref, ms(100), ms(700))).toBeGreaterThan(0.95); // voix conservée
+  });
+
   it("retire le décalage continu (source de clics)", async () => {
     const { denoisePcm } = await import("@/lib/ai/tts");
     const input = Int16Array.from(tone(1000, 6000).map((v) => v + 3000));

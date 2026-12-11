@@ -4,6 +4,7 @@ import { ApiError, GoogleGenAI } from "@google/genai";
 import { Mp3Encoder } from "@breezystack/lamejs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AIError } from "./errors";
+import { spectralDenoise } from "./spectral";
 import { withModels } from "./gemini";
 import { piperAvailable, piperVoice, synthesizePiper } from "./piper";
 import { after } from "next/server";
@@ -34,7 +35,8 @@ const keyFor = (engine: string, text: string, locale: Locale) =>
 
 /** Clés de cache, dans l'ordre de préférence : voix Kore d'abord, puis voix de secours du serveur. */
 export function cacheKeys(text: string, locale: Locale): { gemini: string; piper: string | null } {
-  return { gemini: keyFor(voice(), text, locale), piper: piperAvailable(locale) ? keyFor(`piper:${piperVoice()}`, text, locale) : null };
+  // « nr2 » : réduction de bruit spectrale ; les anciens fichiers (filtre précédent) ne sont plus servis.
+  return { gemini: keyFor(`${voice()}|nr2`, text, locale), piper: piperAvailable(locale) ? keyFor(`piper:${piperVoice()}`, text, locale) : null };
 }
 
 /**
@@ -44,54 +46,23 @@ export function cacheKeys(text: string, locale: Locale): { gemini: string; piper
  *  - fondu de sortie + silence numérique final : plus de « clic » quand la lecture s'arrête.
  */
 /**
- * Débruitage pendant la parole :
- *  - filtre passe-haut 80 Hz : retire le grondement et le décalage continu (source de « clics ») ;
- *  - porte de bruit douce : entre les mots et les phrases, le souffle de fond est atténué (−20 dB),
- *    avec maintien et relâchement progressifs pour ne jamais couper la fin d'un mot.
+ * Débruitage de la voix Google (souffle / grésillement de fond, y compris PENDANT la parole) :
+ *  1. filtre passe-haut 80 Hz : retire le grondement et le décalage continu (source de « clics ») ;
+ *  2. réduction de bruit spectrale (voir spectral.ts) : le bruit de fond est mesuré fréquence par fréquence
+ *     sur les passages calmes puis retiré partout, sans l'effet de « pompage » d'une simple porte de bruit.
  */
 export function denoisePcm(input: Int16Array, rate: number): Int16Array {
   const n = input.length;
   if (n < rate * 0.1) return input;
-  // 1. passe-haut du 1er ordre (80 Hz)
   const rc = 1 / (2 * Math.PI * 80), dt = 1 / rate, a = rc / (rc + dt);
-  const hp = new Float32Array(n);
+  const hp = new Int16Array(n);
   let prevX = input[0], prevY = 0;
   for (let i = 0; i < n; i++) {
     const y = a * (prevY + input[i] - prevX);
-    hp[i] = y; prevY = y; prevX = input[i];
+    hp[i] = Math.max(-32768, Math.min(32767, Math.round(y)));
+    prevY = y; prevX = input[i];
   }
-  // 2. énergie par fenêtres de 10 ms
-  const win = Math.max(1, Math.round(rate * 0.01));
-  const nw = Math.ceil(n / win);
-  const rms = new Float64Array(nw);
-  for (let w = 0; w < nw; w++) {
-    let sum = 0, c = 0;
-    for (let i = w * win; i < Math.min(n, (w + 1) * win); i++, c++) sum += hp[i] * hp[i];
-    rms[w] = Math.sqrt(sum / Math.max(1, c));
-  }
-  const sorted = Array.from(rms).sort((x, y) => x - y);
-  const floor = sorted[Math.floor(nw * 0.1)] || 0; // niveau du souffle de fond
-  const loud = sorted[Math.floor(nw * 0.9)] || 1; // niveau de la parole
-  const th = Math.max(floor * 2.5, loud * 0.04, 60);
-  // 3. porte : gain cible par fenêtre, avec maintien de 120 ms après la parole
-  const holdW = Math.round(120 / 10);
-  const target = new Float32Array(nw);
-  let hold = 0;
-  for (let w = 0; w < nw; w++) {
-    if (rms[w] >= th) hold = holdW;
-    else if (hold > 0) hold--;
-    target[w] = rms[w] >= th || hold > 0 ? 1 : 0.1;
-  }
-  // 4. gain lissé échantillon par échantillon : ouverture 5 ms, fermeture 80 ms
-  const att = 1 - Math.exp(-1 / (rate * 0.005)), rel = 1 - Math.exp(-1 / (rate * 0.08));
-  const out = new Int16Array(n);
-  let g = target[0];
-  for (let i = 0; i < n; i++) {
-    const t = target[Math.floor(i / win)];
-    g += (t - g) * (t > g ? att : rel);
-    out[i] = Math.max(-32768, Math.min(32767, Math.round(hp[i] * g)));
-  }
-  return out;
+  return spectralDenoise(hp, rate, { floorDb: -30, overSub: 2 });
 }
 
 export function cleanPcm(input: Int16Array, rate: number): Int16Array {
