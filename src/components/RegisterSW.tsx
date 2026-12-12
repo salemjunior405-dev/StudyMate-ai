@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { reportError } from "@/lib/report-error";
 
 type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 declare global {
@@ -23,7 +24,15 @@ export function RegisterSW() {
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
+    // Erreurs JavaScript hors des pages (diagnostic) : 5 au plus par visite.
+    let sent = 0;
+    const onError = (e: ErrorEvent) => { if (sent++ < 5) reportError("[js] " + (e.message || "error") + (e.filename ? ` @ ${e.filename.split("/").pop()}:${e.lineno}` : "")); };
+    const onRejection = (e: PromiseRejectionEvent) => { if (sent++ < 5) reportError("[promise] " + String((e.reason as Error)?.message ?? e.reason).slice(0, 300)); };
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
     return () => {
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };

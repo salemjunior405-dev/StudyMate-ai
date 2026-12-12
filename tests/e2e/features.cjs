@@ -125,6 +125,14 @@ const assert = (c, m) => { if (!c) throw new Error("ÉCHEC : " + m); console.log
   await page.goto(BASE + "/profile");
   assert((await page.getByTestId("stats-link").count()) === 0, "pas de lien Statistiques pour un compte ordinaire");
 
+  console.log("Erreurs des visiteurs : enregistrées pour diagnostic");
+  const ce = await page.request.post(BASE + "/api/client-error", { data: { message: "[test] erreur e2e " + Date.now(), url: "/test" } });
+  assert(ce.status() === 204, "erreur du navigateur acceptée (204)");
+  const big = await page.request.post(BASE + "/api/client-error", { data: { message: "x".repeat(5000) } });
+  assert(big.status() === 204, "message trop long accepté mais tronqué");
+  const st2 = await page.request.get(BASE + "/stats");
+  assert(st2.status() === 404, "les erreurs ne sont lisibles que par le propriétaire");
+
   assert(errors.length === 0, "aucune erreur JavaScript : " + errors.join(" | "));
   await browser.close();
   console.log("FONCTIONNALITÉS OK");

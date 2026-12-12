@@ -166,6 +166,10 @@ const fr = {
   audio: { listen: "Écouter", pause: "Pause", resume: "Reprendre", stop: "Arrêter la lecture", speed: "Vitesse de lecture", loading: "Préparation…",
     fallback: "Voix naturelle momentanément indisponible : lecture avec la voix du téléphone.", quotaFallback: "Quota de voix naturelle du mois atteint : lecture avec la voix du téléphone.", unsupported: "La lecture audio n'est pas disponible sur cet appareil." },
   err: {
+    pageTitle: "Oups, la page n'a pas pu s'afficher.",
+    pageText: "Vérifie ta connexion internet puis réessaie. Si le problème continue, reviens dans quelques minutes.",
+    retry: "Réessayer",
+    home: "Accueil",
     rateLimited: "Trop de demandes pour le moment, réessaie dans une minute.",
     quota: "Tu as utilisé tes 20 générations gratuites de ce mois. Passe à Premium pour continuer à réviser sans attendre le mois prochain.",
     tooLong: "Ce cours est trop long pour ton offre.",
@@ -346,6 +350,10 @@ const en: Dict = {
   audio: { listen: "Listen", pause: "Pause", resume: "Resume", stop: "Stop reading", speed: "Reading speed", loading: "Preparing…",
     fallback: "Natural voice temporarily unavailable: reading with your phone's voice.", quotaFallback: "Monthly natural voice quota reached: reading with your phone's voice.", unsupported: "Audio playback isn't available on this device." },
   err: {
+    pageTitle: "Oops, this page couldn't load.",
+    pageText: "Check your internet connection and try again. If it keeps happening, come back in a few minutes.",
+    retry: "Try again",
+    home: "Home",
     rateLimited: "Too many requests right now, please try again in a minute.",
     quota: "You've used your 20 free generations this month. Go Premium to keep studying without waiting until next month.",
     tooLong: "This course is too long for your plan.",

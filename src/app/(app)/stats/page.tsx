@@ -16,9 +16,10 @@ export default async function StatsPage() {
 
   const admin = createAdminClient();
   const owners = new Set(adminIds()); // tes propres comptes ne sont pas comptés
-  const [{ data: profiles }, { data: subs }] = await Promise.all([
+  const [{ data: profiles }, { data: subs }, { data: errs }] = await Promise.all([
     admin.from("profiles").select("id, full_name, plan, plan_expires_at, created_at").order("created_at", { ascending: false }),
     admin.from("subscriptions").select("user_id, period, amount, currency, paid_at").not("paid_at", "is", null),
+    admin.from("client_errors").select("id, created_at, message, url, user_agent").order("created_at", { ascending: false }).limit(15),
   ]);
   const users = ((profiles ?? []) as Row[]).filter((p) => !owners.has(p.id));
   const now = Date.now();
@@ -76,6 +77,29 @@ export default async function StatsPage() {
           {!users.length && <li className="px-4 py-3 text-sm text-slate-500">Aucun inscrit pour l&apos;instant.</li>}
         </ul>
       </div>
+      <div className="card p-0" data-testid="stat-errors">
+        <p className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-500">Erreurs rencontrées par les visiteurs</p>
+        <ul className="divide-y divide-slate-100">
+          {(errs ?? []).map((e) => (
+            <li key={e.id} className="space-y-0.5 px-4 py-2.5 text-xs">
+              <p className="break-words font-medium text-ink">{e.message}</p>
+              <p className="break-words text-slate-500">
+                {new Date(e.created_at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {e.url ?? "?"} · {deviceOf(e.user_agent)}
+              </p>
+            </li>
+          ))}
+          {!errs?.length && <li className="px-4 py-3 text-sm text-slate-500">Aucune erreur enregistrée.</li>}
+        </ul>
+      </div>
     </div>
   );
+}
+
+/** Appareil et navigateur, en bref, à partir de l'identifiant du navigateur. */
+function deviceOf(ua: string | null) {
+  if (!ua) return "appareil inconnu";
+  const os = ua.match(/Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+/)?.[0]?.replace(/_/g, ".") ?? "";
+  const app = /ScolarIAApp/.test(ua) ? "appli ScolarIA" : /FBAN|FBAV/.test(ua) ? "Facebook" : /Instagram/.test(ua) ? "Instagram" : /WhatsApp/.test(ua) ? "WhatsApp"
+    : ua.match(/(?:Chrome|CriOS|Firefox|SamsungBrowser|OPR|Version)\/[\d]+/)?.[0] ?? "";
+  return [os, app].filter(Boolean).join(" · ") || ua.slice(0, 60);
 }
