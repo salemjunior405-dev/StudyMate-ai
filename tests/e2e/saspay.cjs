@@ -97,9 +97,9 @@ function webhook(body, { secret = SECRET, ts = Math.floor(Date.now() / 1000) } =
   const annual = page.getByTestId("offer-premium_annual").getByRole("button");
   const mText = await page.getByTestId("offer-premium").innerText();
   assert(/3,30\s?€/.test(mText), "prix affiché en euros (3,30 €)");
-  assert(/5\D?300\s?RWF/.test(await page.getByTestId("charged-monthly").innerText()), "montant réellement payé indiqué : 5 300 RWF");
-  assert(/53\D?000\s?RWF/.test(await page.getByTestId("charged-annual").innerText()), "annuel : 53 000 RWF");
-  assert(/5\D?300\s?RWF/.test(await monthly.innerText()), "le bouton annonce le montant payé");
+  const body = await page.locator("main").innerText();
+  assert(!/RWF/.test(body) && /3,30\s?€/.test(body) && /33,00\s?€/.test(body), "page Premium : prix en euros uniquement, aucun RWF");
+  assert(/3,30\s?€/.test(await monthly.innerText()) && /33,00\s?€/.test(await annual.innerText()), "boutons en euros");
   await page.screenshot({ path: `${SHOTS}/50-saspay-premium.png`, fullPage: true });
 
   console.log("Prix imposé par le serveur");

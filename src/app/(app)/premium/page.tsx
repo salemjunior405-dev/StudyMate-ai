@@ -1,6 +1,6 @@
 import { PayButton } from "@/components/PayButton";
 import { PricingGrid } from "@/components/PricingGrid";
-import { chargeFor, formatPrice, priceLabels, reconcilePending } from "@/lib/payments";
+import { PRICES, formatPrice, priceLabels, reconcilePending } from "@/lib/payments";
 import { getSession } from "@/lib/session";
 import { getDict } from "@/lib/i18n/server";
 
@@ -13,7 +13,7 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
   // aucun message « en attente » : seul un paiement confirmé (ou un échec explicite) est annoncé
   const payment = reconciled === "active" ? "active" : fromUrl;
   const { t, locale } = await getDict();
-  const money = (p: "monthly" | "annual") => { const c = chargeFor(p); return formatPrice(c.minor, locale, c.currency); };
+  const money = (p: "monthly" | "annual") => formatPrice(PRICES[p], locale); // euros ; le montant local s'affiche au paiement
   const isPremium = plan !== "free";
   const banners: Record<string, { text: string; cls: string }> = {
     active: { text: t.prem.paidOk, cls: "bg-emerald-50 text-emerald-800 ring-emerald-200" },

@@ -69,7 +69,6 @@ const fr = {
     footer: "Fait pour les étudiants.",
   },
   plans: {
-    charged: "Payé par Mobile Money :",
     free: "Gratuit", monthly: "Premium Mensuel", annual: "Premium Annuel",
     freeTag: "Pour découvrir", monthlyTag: "Pour un semestre chargé", annualTag: "Pour toute l'année",
     gens: "générations IA / mois", pdf: "PDF jusqu'à", chars: "caractères par cours", cards: "flashcards par paquet",
@@ -250,7 +249,6 @@ const en: Dict = {
     footer: "Made for students.",
   },
   plans: {
-    charged: "Paid via Mobile Money:",
     free: "Free", monthly: "Premium Monthly", annual: "Premium Yearly",
     freeTag: "To get started", monthlyTag: "For a busy semester", annualTag: "For the whole year",
     gens: "AI generations / month", pdf: "PDFs up to", chars: "characters per course", cards: "flashcards per deck",

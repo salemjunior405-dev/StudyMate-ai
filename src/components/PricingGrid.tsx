@@ -32,7 +32,7 @@ export function planFeatures(t: Dict, plan: Plan, locale: string): Feature[] {
 /**
  * Trois offres côte à côte. `action(plan)` fournit le bouton (inscription sur l'accueil, paiement sur la page Premium).
  */
-export type PriceLabels = { free: string; monthly: string; annual: string; annualPerMonth: string; annualSaves: boolean; chargedMonthly?: string; chargedAnnual?: string };
+export type PriceLabels = { free: string; monthly: string; annual: string; annualPerMonth: string; annualSaves: boolean };
 
 export function PricingGrid({ t, locale, prices, action, current }: {
   t: Dict; locale: string; prices: PriceLabels;
@@ -46,7 +46,6 @@ export function PricingGrid({ t, locale, prices, action, current }: {
       sub: (
         <>
           {t.plans.perMonth}
-          {prices.chargedMonthly && <span className="mt-1 block" data-testid="charged-monthly">{t.plans.charged} {prices.chargedMonthly}</span>}
         </>
       ),
     },
@@ -57,7 +56,6 @@ export function PricingGrid({ t, locale, prices, action, current }: {
         <>
           {t.plans.perYear} · {t.plans.soit} {prices.annualPerMonth} {t.plans.perMonth}
           {prices.annualSaves && <span className="ms-1 font-bold text-amber-300">· {t.plans.save}</span>}
-          {prices.chargedAnnual && <span className="mt-1 block" data-testid="charged-annual">{t.plans.charged} {prices.chargedAnnual}</span>}
         </>
       ),
     },

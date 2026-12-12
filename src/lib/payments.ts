@@ -156,11 +156,8 @@ export function webhookAuthentic(headers: Headers) {
 
 /** Libellés de prix pour l'affichage (grille des offres) + montant réellement facturé s'il diffère. */
 export function priceLabels(locale: string) {
-  const m = chargeFor("monthly"), a = chargeFor("annual");
-  const differs = m.currency !== CURRENCY;
+  // Prix affichés en euros uniquement ; la devise locale (RWF) n'apparaît que sur la page de paiement.
   return {
-    chargedMonthly: differs ? formatPrice(m.minor, locale, m.currency) : undefined,
-    chargedAnnual: differs ? formatPrice(a.minor, locale, a.currency) : undefined,
     free: formatPrice(0, locale),
     monthly: formatPrice(PRICES.monthly, locale),
     annual: formatPrice(PRICES.annual, locale),

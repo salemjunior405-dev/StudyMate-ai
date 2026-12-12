@@ -67,7 +67,6 @@ export const ar: Dict = {
     footer: "صُنع من أجل الطلاب.",
   },
   plans: {
-    charged: "الدفع عبر Mobile Money:",
     free: "مجاني", monthly: "بريميوم شهري", annual: "بريميوم سنوي",
     freeTag: "للتجربة", monthlyTag: "لفصل دراسي مزدحم", annualTag: "للعام الدراسي كله",
     gens: "عملية توليد / شهر", pdf: "ملفات PDF حتى", chars: "حرف لكل درس", cards: "بطاقة في كل مجموعة",
